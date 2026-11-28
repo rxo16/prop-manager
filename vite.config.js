@@ -1,15 +1,18 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
-function verifyClientKey(key) {
+function verifyClientKey(key, variable) {
+  if (!key || ['your-anon-key', 'your-local-anon-key'].includes(key)) {
+    throw new Error(`Set ${variable} to a public Supabase client key.`)
+  }
   let role
   try {
     role = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role
   } catch {
-    // Publishable keys and the example placeholder are opaque values.
+    // Publishable keys are opaque values.
   }
   if (key.startsWith('sb_secret_') || role === 'service_role') {
-    throw new Error('VITE_SUPABASE_ANON_KEY must be a public Supabase client key.')
+    throw new Error(`${variable} must be a public Supabase client key.`)
   }
 }
 
@@ -29,10 +32,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
         endpoint.username || endpoint.password) {
       throw new Error('The development server requires a loopback Supabase endpoint.')
     }
-    if (!key?.trim()) {
-      throw new Error('Set VITE_LOCAL_SUPABASE_ANON_KEY to the local public client key.')
-    }
-    verifyClientKey(key.trim())
+    verifyClientKey(key?.trim(), 'VITE_LOCAL_SUPABASE_ANON_KEY')
     return {
       envPrefix: 'VITE_LOCAL_',
       define: {
@@ -43,8 +43,25 @@ export default defineConfig(({ command, mode, isPreview }) => {
     }
   }
 
-  verifyClientKey((env.VITE_SUPABASE_ANON_KEY ?? '').trim())
+  if (isPreview) return { plugins: [react()] }
+
+  let endpoint
+  try {
+    endpoint = new URL(env.VITE_SUPABASE_URL?.trim())
+  } catch {
+    throw new Error('Set VITE_SUPABASE_URL to the Supabase API endpoint before building.')
+  }
+  if (!['http:', 'https:'].includes(endpoint.protocol) ||
+      endpoint.hostname === 'your-project.supabase.co' || endpoint.username || endpoint.password) {
+    throw new Error('Set VITE_SUPABASE_URL to the Supabase API endpoint before building.')
+  }
+  const key = env.VITE_SUPABASE_ANON_KEY?.trim()
+  verifyClientKey(key, 'VITE_SUPABASE_ANON_KEY')
   return {
+    define: {
+      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(endpoint.href),
+      'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(key),
+    },
     plugins: [react()],
   }
 })

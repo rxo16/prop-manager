@@ -1,3 +1,4 @@
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { Alert } from '../components/Feedback'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
@@ -12,7 +13,11 @@ export default function Login() {
   async function handleSubmit(e) {
     e.preventDefault(); setError(''); setLoading(true)
     const { error } = await signIn(email, password)
-    if (error) setError(error.message)
+    if (error) {
+      setError(isAuthRetryableFetchError(error)
+        ? 'Unable to reach the sign-in service. Check your connection and try again.'
+        : error.message)
+    }
     setLoading(false)
   }
 
