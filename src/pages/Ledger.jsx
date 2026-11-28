@@ -3,6 +3,7 @@ import { Alert, LoadingIndicator } from '../components/Feedback'
 import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { billingMonthOptions, previousBillingMonth } from '../lib/billingMonths'
 import { format, parseISO } from 'date-fns'
 import { ledgerMoney as fmt, LedgerStatement, LedgerStatus } from '../components/LedgerStatement'
 import AllotteeLedger from './AllotteeLedger'
@@ -30,7 +31,7 @@ function MonthlyLedger() {
   const [search, setSearch]         = useState('')
   const [statement, setStatement]  = useState(null)
   const [savingClose, setSavingClose] = useState(null)
-  const [month, setMonth]           = useState('2026-01')
+  const [month, setMonth]           = useState(() => previousBillingMonth())
   const [filterStatus, setFilter]   = useState('all')
   const [initMsg, setInitMsg]       = useState('')
   const [initing, setIniting]       = useState(false)
@@ -124,17 +125,7 @@ function MonthlyLedger() {
     balance: acc.balance + (Number(r.balance) || 0),
   }), { gross:0, due:0, paid:0, balance:0 })
 
-  const monthOptions = (() => {
-    const opts = []
-    const start = new Date(2026, 0, 1)
-    const end   = new Date(); end.setMonth(end.getMonth() + 1)
-    let cur = new Date(start)
-    while (cur <= end) {
-      opts.push({ val: format(cur, 'yyyy-MM'), label: format(cur, 'MMM yyyy') })
-      cur.setMonth(cur.getMonth() + 1)
-    }
-    return opts
-  })()
+  const monthOptions = billingMonthOptions(new Date(), 1)
 
   return (
     <>

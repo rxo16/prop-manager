@@ -3,7 +3,8 @@ import { PageHeader, WorkspaceIcon } from '../components/Workspace'
 import { LoadingIndicator } from '../components/Feedback'
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
-import { format } from 'date-fns'
+import { format, parseISO } from 'date-fns'
+import { billingMonthOptions, previousBillingMonth } from '../lib/billingMonths'
 
 function StatCard({ icon, label, value, sub, tone }) {
   return (
@@ -35,34 +36,22 @@ function InitMonthButton({ month, onDone }) {
     <div>
       <button className="btn btn-primary btn-full" onClick={go} disabled={loading}
         style={{ padding: '12px', fontSize: '14px' }}>
-        {loading ? 'Initializing…' : '⚡  Initialize ' + format(new Date(month), 'MMMM yyyy')}
+        {loading ? 'Initializing…' : '⚡  Initialize ' + format(parseISO(month), 'MMMM yyyy')}
       </button>
       {msg && <p style={{ fontSize: 12, marginTop: 8, color: msg.startsWith('✅') ? 'var(--green)' : 'var(--red)', textAlign: 'center' }}>{msg}</p>}
     </div>
   )
 }
 
-function getMonthOptions() {
-  const opts = []
-  const start = new Date(2026, 0, 1)
-  const end   = new Date()
-  let cur = new Date(start)
-  while (cur <= end) {
-    opts.push({ val: format(cur, 'yyyy-MM'), label: format(cur, 'MMM yyyy') })
-    cur.setMonth(cur.getMonth() + 1)
-  }
-  return opts.reverse()
-}
-
 export default function Dashboard() {
   const [stats, setStats]     = useState(null)
   const [pending, setPending] = useState([])
   const [loading, setLoading] = useState(true)
-  const [month, setMonth]     = useState(format(new Date(), 'yyyy-MM'))
+  const [month, setMonth]     = useState(() => previousBillingMonth())
   const [lastRefresh, setLastRefresh] = useState(Date.now())
 
   const billingMonth = month + '-01'
-  const monthOptions = getMonthOptions()
+  const monthOptions = billingMonthOptions().reverse()
   const fmt = n => '₹' + (n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })
 
   const load = useCallback(async () => {
@@ -165,7 +154,7 @@ export default function Dashboard() {
       {stats && (
         <div className="stats-grid">
           <StatCard icon="property" label="Properties"  value={stats.properties}        sub={`${stats.totalAllotted} allotted units`}                          tone="blue" />
-          <StatCard icon="ledger" label="Billed"       value={fmt(stats.totalDue)}     sub={format(new Date(billingMonth), 'MMMM yyyy')}                      tone="violet" />
+          <StatCard icon="ledger" label="Billed"       value={fmt(stats.totalDue)}     sub={format(parseISO(billingMonth), 'MMMM yyyy')}                      tone="violet" />
           <StatCard icon="payment" label="Collected"    value={fmt(stats.totalPaid)}    sub={`${stats.paidCount} fully paid`}                                  tone="green" />
           <StatCard icon="arrears" label="Outstanding"  value={fmt(stats.totalBalance)} sub={`${stats.unpaidCount} unpaid`}                                    tone="red" />
         </div>
@@ -220,7 +209,7 @@ export default function Dashboard() {
         <div className="card" style={{ textAlign:'center', padding:'32px' }}>
           <div style={{ fontSize:32, marginBottom:10 }}>🎉</div>
           <p style={{ fontWeight:600, color:'var(--green)' }}>
-            No unpaid units for {format(new Date(billingMonth), 'MMMM yyyy')}!
+            No unpaid units for {format(parseISO(billingMonth), 'MMMM yyyy')}!
           </p>
         </div>
       ) : (
