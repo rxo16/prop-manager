@@ -1,3 +1,4 @@
+import { LoadingIndicator } from '../components/Feedback'
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { format } from 'date-fns'
@@ -134,7 +135,7 @@ export default function Dashboard() {
 
   const isCurrentMonth = month === format(new Date(), 'yyyy-MM')
 
-  if (loading && !stats) return <div className="loader"><div className="spinner" /></div>
+  if (loading && !stats) return <LoadingIndicator />
 
   // Progress: (Paid + Partial) / total allotted units
   const progressPct = stats && stats.totalAllotted > 0

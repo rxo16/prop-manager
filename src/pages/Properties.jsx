@@ -1,20 +1,8 @@
+import { Alert, LoadingIndicator } from '../components/Feedback'
+import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="modal-overlay" onClick={e => e.target===e.currentTarget && onClose()}>
-      <div className="modal">
-        <div className="modal-header">
-          <h3 className="modal-title">{title}</h3>
-          <button className="modal-close" onClick={onClose}>×</button>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 export default function Properties() {
   const { user } = useAuth()
@@ -60,15 +48,15 @@ export default function Properties() {
           <h1>Properties</h1>
           <p>{properties.length} propert{properties.length!==1?'ies':'y'}</p>
         </div>
-        <button className="btn btn-primary" onClick={openAdd}>＋ Add Property</button>
+        <button className="btn btn-primary" onClick={openAdd}><span className="icon icon-add" aria-hidden="true" />Add Property</button>
       </div>
 
-      {loading ? <div className="loader"><div className="spinner"/></div>
+      {loading ? <LoadingIndicator />
       : properties.length === 0 ? (
         <div className="empty-state">
           <div className="empty-icon">🏢</div>
           <p>No properties yet.</p>
-          <button className="btn btn-primary" onClick={openAdd}>＋ Add Property</button>
+          <button className="btn btn-primary" onClick={openAdd}><span className="icon icon-add" aria-hidden="true" />Add Property</button>
         </div>
       ) : (
         <div style={{ display:'grid',gap:10 }}>
@@ -96,7 +84,7 @@ export default function Properties() {
 
       {showModal && (
         <Modal title={editing?'Edit Property':'Add Property'} onClose={() => setShowModal(false)}>
-          {error && <div className="alert alert-error">{error}</div>}
+          {error && <Alert variant="error">{error}</Alert>}
           <div className="form-group">
             <label className="form-label">Property Name *</label>
             <input className="form-input" value={form.name} onChange={f('name')} placeholder="e.g. Sunrise Residency" autoFocus />

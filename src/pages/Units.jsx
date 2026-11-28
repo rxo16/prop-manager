@@ -1,16 +1,7 @@
+import { Alert, LoadingIndicator } from '../components/Feedback'
+import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="modal-overlay" onClick={e => e.target===e.currentTarget&&onClose()}>
-      <div className="modal">
-        <div className="modal-header"><h3 className="modal-title">{title}</h3><button className="modal-close" onClick={onClose}>×</button></div>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 export default function Units() {
   const [units, setUnits]         = useState([])
@@ -54,7 +45,7 @@ export default function Units() {
     <div className="page-content">
       <div className="page-header-row">
         <div className="page-header"><h1>Units</h1><p>{filtered.length} unit{filtered.length!==1?'s':''}</p></div>
-        <button className="btn btn-primary" onClick={openAdd}>＋ Add Unit</button>
+        <button className="btn btn-primary" onClick={openAdd}><span className="icon icon-add" aria-hidden="true" />Add Unit</button>
       </div>
 
       <div style={{ marginBottom:14 }}>
@@ -64,9 +55,9 @@ export default function Units() {
         </select>
       </div>
 
-      {loading ? <div className="loader"><div className="spinner"/></div>
+      {loading ? <LoadingIndicator />
       : filtered.length===0 ? (
-        <div className="empty-state"><div className="empty-icon">🚪</div><p>No units found.</p><button className="btn btn-primary" onClick={openAdd}>＋ Add Unit</button></div>
+        <div className="empty-state"><div className="empty-icon">🚪</div><p>No units found.</p><button className="btn btn-primary" onClick={openAdd}><span className="icon icon-add" aria-hidden="true" />Add Unit</button></div>
       ) : (
         <>
           {/* Mobile */}
@@ -116,7 +107,7 @@ export default function Units() {
 
       {showModal && (
         <Modal title={editing?'Edit Unit':'Add Unit'} onClose={() => setShowModal(false)}>
-          {error && <div className="alert alert-error">{error}</div>}
+          {error && <Alert variant="error">{error}</Alert>}
           <div className="form-group"><label className="form-label">Property *</label>
             <select className="form-input form-select" value={form.property_id} onChange={f('property_id')}>
               <option value="">Select property…</option>

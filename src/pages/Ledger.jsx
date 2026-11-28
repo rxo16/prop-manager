@@ -1,3 +1,5 @@
+import { Alert, LoadingIndicator } from '../components/Feedback'
+import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { format } from 'date-fns'
@@ -5,20 +7,6 @@ import { format } from 'date-fns'
 function StatusBadge({ status }) {
   const map = { Paid:'badge-green', Partial:'badge-yellow', Unpaid:'badge-red' }
   return <span className={`badge ${map[status]||'badge-blue'}`}>{status||'Unpaid'}</span>
-}
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="modal-overlay" onClick={e => e.target===e.currentTarget&&onClose()}>
-      <div className="modal">
-        <div className="modal-header">
-          <h3 className="modal-title">{title}</h3>
-          <button className="modal-close" onClick={onClose}>×</button>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
 }
 
 export default function Ledger() {
@@ -151,9 +139,9 @@ export default function Ledger() {
 
       {/* First month tip */}
       {month === '2026-01' && rows.length > 0 && (
-        <div className="alert alert-info" style={{ marginBottom:14 }}>
+        <Alert variant="info" style={{ marginBottom:14 }}>
           💡 <strong>First month setup:</strong> Use <strong>Edit Opening</strong> to set the meter reading at the start of January, and <strong>Edit Arrears</strong> to enter any dues owed before you started using this app.
-        </div>
+        </Alert>
       )}
 
       {/* Summary bar */}
@@ -174,7 +162,7 @@ export default function Ledger() {
       )}
 
       {loading ? (
-        <div className="loader"><div className="spinner" /></div>
+        <LoadingIndicator />
       ) : filtered.length === 0 ? (
         <div className="empty-state">
           <div className="empty-icon">📋</div>

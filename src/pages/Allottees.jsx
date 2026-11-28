@@ -1,17 +1,8 @@
+import { Alert, LoadingIndicator } from '../components/Feedback'
+import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { format } from 'date-fns'
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="modal-overlay" onClick={e => e.target===e.currentTarget&&onClose()}>
-      <div className="modal">
-        <div className="modal-header"><h3 className="modal-title">{title}</h3><button className="modal-close" onClick={onClose}>×</button></div>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 export default function Allottees() {
   const [allottees, setAllottees]     = useState([])
@@ -68,13 +59,13 @@ export default function Allottees() {
           <button className={`btn btn-sm ${filterActive?'btn-primary':'btn-secondary'}`} onClick={() => setFilterActive(!filterActive)}>
             {filterActive?'All':'Active'}
           </button>
-          <button className="btn btn-primary" onClick={openAdd}>＋ Add</button>
+          <button className="btn btn-primary" onClick={openAdd}><span className="icon icon-add" aria-hidden="true" />Add</button>
         </div>
       </div>
 
-      {loading ? <div className="loader"><div className="spinner"/></div>
+      {loading ? <LoadingIndicator />
       : filtered.length===0 ? (
-        <div className="empty-state"><div className="empty-icon">👤</div><p>No allottees found.</p><button className="btn btn-primary" onClick={openAdd}>＋ Add Allottee</button></div>
+        <div className="empty-state"><div className="empty-icon">👤</div><p>No allottees found.</p><button className="btn btn-primary" onClick={openAdd}><span className="icon icon-add" aria-hidden="true" />Add Allottee</button></div>
       ) : (
         <>
           {/* Mobile */}
@@ -124,7 +115,7 @@ export default function Allottees() {
 
       {showModal && (
         <Modal title={editing?'Edit Allottee':'Add Allottee'} onClose={() => setShowModal(false)}>
-          {error && <div className="alert alert-error">{error}</div>}
+          {error && <Alert variant="error">{error}</Alert>}
           <div className="form-group"><label className="form-label">Unit *</label>
             <select className="form-input form-select" value={form.unit_id} onChange={f('unit_id')}>
               <option value="">Select unit…</option>
@@ -149,8 +140,8 @@ export default function Allottees() {
 
       {showMoveOut && (
         <Modal title={`Move Out — ${editing?.full_name}`} onClose={() => setShowMoveOut(false)}>
-          {error && <div className="alert alert-error">{error}</div>}
-          <div className="alert alert-info" style={{ marginBottom:16 }}>⚠ Next Month Rollover will prorate the final bill by days.</div>
+          {error && <Alert variant="error">{error}</Alert>}
+          <Alert variant="info" style={{ marginBottom:16 }}>⚠ Next Month Rollover will prorate the final bill by days.</Alert>
           <div className="form-group"><label className="form-label">Move-Out Date *</label><input className="form-input" type="date" value={moveOutDate} onChange={e => setMoveOutDate(e.target.value)} autoFocus /></div>
           <div className="modal-footer">
             <button className="btn btn-secondary" onClick={() => setShowMoveOut(false)}>Cancel</button>

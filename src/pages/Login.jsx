@@ -1,3 +1,4 @@
+import { Alert } from '../components/Feedback'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 
@@ -41,17 +42,17 @@ export default function Login() {
         <h2 style={{ marginBottom:4,fontSize:'1.05rem' }}>Welcome back</h2>
         <p style={{ color:'var(--text2)',fontSize:13,marginBottom:22 }}>Sign in to continue</p>
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {error && <Alert variant="error">{error}</Alert>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label">Email address</label>
-            <input className="form-input" type="email" placeholder="you@example.com"
+            <label className="form-label" htmlFor="login-email">Email address</label>
+            <input id="login-email" className="form-input" type="email" autoComplete="username" placeholder="you@example.com"
               value={email} onChange={e => setEmail(e.target.value)} required autoFocus />
           </div>
           <div className="form-group" style={{ marginBottom:20 }}>
-            <label className="form-label">Password</label>
-            <input className="form-input" type="password" placeholder="••••••••"
+            <label className="form-label" htmlFor="login-password">Password</label>
+            <input id="login-password" className="form-input" type="password" autoComplete="current-password" placeholder="••••••••"
               value={password} onChange={e => setPassword(e.target.value)} required />
           </div>
           <button className="btn btn-primary btn-full" type="submit" disabled={loading}

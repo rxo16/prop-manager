@@ -1,17 +1,8 @@
+import { Alert, LoadingIndicator } from '../components/Feedback'
+import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { format } from 'date-fns'
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="modal-overlay" onClick={e => e.target===e.currentTarget&&onClose()}>
-      <div className="modal">
-        <div className="modal-header"><h3 className="modal-title">{title}</h3><button className="modal-close" onClick={onClose}>×</button></div>
-        {children}
-      </div>
-    </div>
-  )
-}
 
 // ── PAYMENTS ──────────────────────────────────────────────
 export function Payments() {
@@ -60,7 +51,7 @@ export function Payments() {
     <div className="page-content">
       <div className="page-header-row">
         <div className="page-header"><h1>Payments</h1><p>{payments.length} payments · {fmt(total)}</p></div>
-        <button className="btn btn-primary" onClick={() => { setForm({...blank,billing_month:billingMonth}); setError(''); setShowModal(true) }}>＋ Log</button>
+        <button className="btn btn-primary" onClick={() => { setForm({...blank,billing_month:billingMonth}); setError(''); setShowModal(true) }}><span className="icon icon-add" aria-hidden="true" />Log</button>
       </div>
 
       <div style={{ marginBottom:14 }}>
@@ -69,7 +60,7 @@ export function Payments() {
         </select>
       </div>
 
-      {loading ? <div className="loader"><div className="spinner"/></div>
+      {loading ? <LoadingIndicator />
       : payments.length===0 ? (
         <div className="empty-state"><div className="empty-icon">💳</div><p>No payments for {format(new Date(billingMonth),'MMMM yyyy')}.</p></div>
       ) : (
@@ -113,7 +104,7 @@ export function Payments() {
 
       {showModal && (
         <Modal title="Log Payment" onClose={() => setShowModal(false)}>
-          {error && <div className="alert alert-error">{error}</div>}
+          {error && <Alert variant="error">{error}</Alert>}
           <div className="form-group"><label className="form-label">Unit *</label>
             <select className="form-input form-select" value={form.unit_id} onChange={f('unit_id')}>
               <option value="">Select unit…</option>
@@ -207,7 +198,7 @@ export function Arrears() {
         </div>
       )}
 
-      {loading ? <div className="loader"><div className="spinner"/></div>
+      {loading ? <LoadingIndicator />
       : rows.length===0 ? (
         <div className="empty-state"><div className="empty-icon">✅</div><p style={{ color:'var(--green)',fontWeight:600 }}>No arrears! All units fully paid.</p></div>
       ) : (
@@ -312,7 +303,7 @@ export function MyBill() {
         </div>
       )}
 
-      {loading ? <div className="loader"><div className="spinner"/></div>
+      {loading ? <LoadingIndicator />
       : rows.length===0 ? (
         <div className="empty-state"><div className="empty-icon">📄</div><p>No billing history yet.</p></div>
       ) : (
@@ -405,7 +396,7 @@ export function MyPayments() {
   return (
     <div className="page-content">
       <div className="page-header"><h1>My Payments</h1><p>Total paid: {fmt(total)}</p></div>
-      {loading ? <div className="loader"><div className="spinner"/></div>
+      {loading ? <LoadingIndicator />
       : payments.length===0 ? (
         <div className="empty-state"><div className="empty-icon">💳</div><p>No payments recorded yet.</p></div>
       ) : (

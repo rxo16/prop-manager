@@ -1,3 +1,4 @@
+import { Alert, LoadingIndicator } from './components/Feedback'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import Sidebar from './components/Sidebar'
@@ -10,9 +11,18 @@ import Ledger from './pages/Ledger'
 import { Payments, Arrears, MyBill, MyPayments } from './pages/OtherPages'
 
 function ProtectedRoute({ children, allowedRoles }) {
-  const { user, role, loading } = useAuth()
-  if (loading) return <div className="loader"><div className="spinner" /></div>
+  const { user, role, loading, roleError, signOut } = useAuth()
+  if (loading) return <LoadingIndicator />
   if (!user) return <Navigate to="/login" replace />
+  if (roleError) {
+    return (
+      <main className="page-content">
+        <Alert variant="error">Unable to verify account access. Reload the page to try again.</Alert>
+        <button className="btn btn-primary" type="button" onClick={() => window.location.reload()}>Reload page</button>{' '}
+        <button className="btn btn-secondary" type="button" onClick={signOut}>Sign out</button>
+      </main>
+    )
+  }
   if (allowedRoles && !allowedRoles.includes(role)) return <Navigate to="/" replace />
   return children
 }
@@ -34,7 +44,7 @@ function AppShell({ children }) {
 
 function RootRedirect() {
   const { role, loading } = useAuth()
-  if (loading) return <div className="loader"><div className="spinner" /></div>
+  if (loading) return <LoadingIndicator />
   return <Navigate to={role === 'landlord' ? '/dashboard' : '/my-bill'} replace />
 }
 
