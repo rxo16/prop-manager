@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { Alert, LoadingIndicator } from '../components/Feedback'
-import { ledgerMoney, LedgerStatement, LedgerStatus } from '../components/LedgerStatement'
+import { ledgerMoney, LedgerStatement } from '../components/LedgerStatement'
 import { supabase } from '../lib/supabase'
 
 const pageSize = 30
@@ -86,25 +86,23 @@ export default function AllotteeLedger() {
 }
 
 function AllotteeHistory({ allottee }) {
-  const [outstandingOnly, setOutstandingOnly] = useState(false)
   const [statement, setStatement] = useState(null)
 
   return (
     <>
       <div className="ledger-account-heading">
         <h2>{allottee.full_name}</h2>
-        <label><input type="checkbox" checked={outstandingOnly} onChange={event => setOutstandingOnly(event.target.checked)} /> Outstanding invoices only</label>
       </div>
       <div className="allottee-history">
-        <HistorySection key={String(outstandingOnly)} allotteeId={allottee.id} invoices outstandingOnly={outstandingOnly} onStatement={setStatement} />
+        <HistorySection allotteeId={allottee.id} invoices onStatement={setStatement} />
         <HistorySection allotteeId={allottee.id} />
       </div>
-      {statement && <LedgerStatement row={{ ...statement, allottees: allottee }} onClose={() => setStatement(null)} />}
+      {statement && <LedgerStatement row={{ ...statement, allottees: allottee }} onClose={() => setStatement(null)} historical />}
     </>
   )
 }
 
-function HistorySection({ allotteeId, invoices, outstandingOnly, onStatement }) {
+function HistorySection({ allotteeId, invoices, onStatement }) {
   const [limit, setLimit] = useState(pageSize)
   const [items, setItems] = useState([])
   const [loadedLimit, setLoadedLimit] = useState(0)
@@ -120,7 +118,6 @@ function HistorySection({ allotteeId, invoices, outstandingOnly, onStatement }) 
         const query = invoices
           ? supabase.from('monthly_ledger').select('*,units(unit_number,properties(name))').order('billing_month', { ascending: false })
           : supabase.from('payments').select('id,payment_date,billing_month,amount,mode,reference,units(unit_number)').order('payment_date', { ascending: false })
-        if (outstandingOnly) query.gt('balance', 0)
         const { data, error } = await query.eq('allottee_id', allotteeId).order('id', { ascending: false })
           .range(offset, offset + pageSize)
           .abortSignal(controller.signal)
@@ -135,12 +132,12 @@ function HistorySection({ allotteeId, invoices, outstandingOnly, onStatement }) 
     }
     if (loadedLimit !== limit) load()
     return () => controller.abort()
-  }, [allotteeId, invoices, outstandingOnly, limit, loadedLimit, attempt, items.length])
+  }, [allotteeId, invoices, limit, loadedLimit, attempt, items.length])
 
   return (
     <section className="card allottee-history-panel">
-      <h3>{invoices ? 'Invoices' : 'Payments received'}</h3>
-      {invoices && <p className="ledger-muted">Recorded balances can include arrears carried forward from earlier invoices.</p>}
+      <h3>{invoices ? 'Monthly charges' : 'Payments received'}</h3>
+      {invoices && <p className="ledger-muted">Amounts here are the gross charges for each month. Open a bill to see its recorded arrears and balance.</p>}
       {items.length > 0 && (
         <ul className="allottee-entries">
           {items.map(item => (
@@ -154,10 +151,9 @@ function HistorySection({ allotteeId, invoices, outstandingOnly, onStatement }) 
                     !invoices && item.reference,
                   ].filter(Boolean).join(' · ')}
                 </p>
-                {invoices && <LedgerStatus status={item.status} />}
               </div>
               <div className="allottee-entry-value">
-                <strong>{ledgerMoney(invoices ? item.balance : item.amount)}</strong>
+                <strong>{ledgerMoney(invoices ? item.gross_bill : item.amount)}</strong>
                 {invoices && <button className="btn btn-secondary btn-sm" onClick={() => onStatement(item)}>View bill</button>}
               </div>
             </li>
@@ -166,14 +162,14 @@ function HistorySection({ allotteeId, invoices, outstandingOnly, onStatement }) 
       )}
       {error ? (
         <Alert variant="error">
-          Couldn’t load {invoices ? 'invoices' : 'payments'}.{' '}
+          Couldn’t load {invoices ? 'monthly charges' : 'payments'}.{' '}
           <button className="btn btn-secondary btn-sm" onClick={() => {
             setError(false)
             setAttempt(value => value + 1)
           }}>Retry</button>
         </Alert>
       ) : loadedLimit !== limit ? <LoadingIndicator />
-        : items.length === 0 ? <p className="ledger-muted">No {invoices ? (outstandingOnly ? 'outstanding invoices' : 'invoices') : 'payments'} recorded.</p>
+        : items.length === 0 ? <p className="ledger-muted">No {invoices ? 'monthly charges' : 'payments'} recorded.</p>
         : hasMore && <button className="btn btn-secondary btn-sm" onClick={() => setLimit(value => value + pageSize)}>Load more</button>}
     </section>
   )

@@ -1,6 +1,6 @@
 # Allottee ledger and billing rules
 
-The Ledger page provides monthly bills and a separate allottee lookup. The lookup uses name for search and the allottee record ID for invoices and receipts. A receipt shows its actual payment date and its existing billing-month label. A monthly row may already include arrears carried forward, so adding recorded balances across months would overstate what is owed. The preview displays recorded balances individually.
+The Ledger page provides monthly bills and a separate allottee lookup. The lookup uses name for search and the allottee record ID for invoices and receipts. A receipt shows its actual payment date and its existing billing-month label. A monthly row may already include arrears carried forward, so adding recorded balances across months would overstate what is owed. The allottee view lists gross monthly charges and receipts. A bill breakdown shows the recorded monthly balance separately. There is no open-invoice filter until invoice-level settlement is available.
 
 ## Approved billing behavior
 

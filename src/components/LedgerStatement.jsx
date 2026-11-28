@@ -12,7 +12,7 @@ export function LedgerStatus({ status }) {
   return <span className={`badge ${styles[status] || 'badge-blue'}`}>{status || 'Unpaid'}</span>
 }
 
-export function LedgerStatement({ row, onClose }) {
+export function LedgerStatement({ row, onClose, historical = false }) {
   const lines = [
     ['Rent', row.rent],
     ['Maintenance', row.maintenance],
@@ -35,9 +35,10 @@ export function LedgerStatement({ row, onClose }) {
           ].filter(Boolean).join(' · ')}</small>
         </header>
         <div className="ledger-statement-balance">
-          <div><span>Recorded balance</span><strong>{ledgerMoney(row.balance)}</strong></div>
+          <div><span>{historical ? 'Balance recorded for this month' : 'Recorded balance'}</span><strong>{ledgerMoney(row.balance)}</strong></div>
           <LedgerStatus status={row.status} />
         </div>
+        {historical && <p className="ledger-muted">This balance can include earlier arrears. Later payments appear in payment history.</p>}
         <dl className="ledger-lines">
           {lines.map(([label, value]) => (
             <div key={label}><dt>{label}</dt><dd>{ledgerMoney(value)}</dd></div>
