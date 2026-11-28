@@ -1,14 +1,14 @@
+import { Link } from 'react-router-dom'
+import { PageHeader, WorkspaceIcon } from '../components/Workspace'
 import { LoadingIndicator } from '../components/Feedback'
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '../lib/supabase'
 import { format } from 'date-fns'
 
-function StatCard({ icon, label, value, sub, iconBg }) {
+function StatCard({ icon, label, value, sub, tone }) {
   return (
     <div className="stat-card">
-      <div className="stat-icon" style={{ background: iconBg }}>
-        <span style={{ fontSize: 18 }}>{icon}</span>
-      </div>
+      <div className={`stat-icon stat-icon-${tone}`}><WorkspaceIcon name={icon} /></div>
       <div className="stat-label">{label}</div>
       <div className="stat-value">{value}</div>
       {sub && <div className="stat-sub">{sub}</div>}
@@ -145,16 +145,11 @@ export default function Dashboard() {
   return (
     <div className="page-content">
 
-      {/* Header */}
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20, flexWrap:'wrap', gap:10 }}>
-        <div>
-          <h1 style={{ fontFamily:'var(--font-head)', fontSize:'1.4rem', fontWeight:700, marginBottom:2 }}>Dashboard</h1>
-          <p style={{ color:'var(--text2)', fontSize:13 }}>Property overview</p>
-        </div>
-        <div style={{ display:'flex', gap:8, alignItems:'center' }}>
+      <PageHeader title="Dashboard" description="Track billing and collections across your properties.">
+        <div className="workspace-inline-actions">
           <select
             className="form-input form-select"
-            style={{ width:140, fontWeight:600, color:'var(--accent)' }}
+            aria-label="Billing month"
             value={month}
             onChange={e => setMonth(e.target.value)}
           >
@@ -162,19 +157,25 @@ export default function Dashboard() {
               <option key={o.val} value={o.val}>{o.label}</option>
             ))}
           </select>
-          <button className="btn btn-secondary btn-sm" onClick={refresh} title="Refresh">🔄</button>
+          <button className="btn btn-secondary" onClick={refresh} aria-label="Refresh dashboard"><WorkspaceIcon name="refresh" size={18} /></button>
         </div>
-      </div>
+      </PageHeader>
 
       {/* Stats */}
       {stats && (
         <div className="stats-grid">
-          <StatCard icon="🏢" label="Properties"  value={stats.properties}        sub={`${stats.totalAllotted} allotted units`}                          iconBg="#EFF4FF" />
-          <StatCard icon="📊" label="Billed"       value={fmt(stats.totalDue)}     sub={format(new Date(billingMonth), 'MMMM yyyy')}                      iconBg="#F5F3FF" />
-          <StatCard icon="✅" label="Collected"    value={fmt(stats.totalPaid)}    sub={`${stats.paidCount} fully paid`}                                  iconBg="#F0FDF4" />
-          <StatCard icon="⚠️" label="Outstanding"  value={fmt(stats.totalBalance)} sub={`${stats.unpaidCount} unpaid`}                                    iconBg="#FEF2F2" />
+          <StatCard icon="property" label="Properties"  value={stats.properties}        sub={`${stats.totalAllotted} allotted units`}                          tone="blue" />
+          <StatCard icon="ledger" label="Billed"       value={fmt(stats.totalDue)}     sub={format(new Date(billingMonth), 'MMMM yyyy')}                      tone="violet" />
+          <StatCard icon="payment" label="Collected"    value={fmt(stats.totalPaid)}    sub={`${stats.paidCount} fully paid`}                                  tone="green" />
+          <StatCard icon="arrears" label="Outstanding"  value={fmt(stats.totalBalance)} sub={`${stats.unpaidCount} unpaid`}                                    tone="red" />
         </div>
       )}
+
+      <div className="dashboard-actions" aria-label="Billing shortcuts">
+        <Link to="/ledger"><WorkspaceIcon name="ledger" />Monthly ledger<WorkspaceIcon name="arrow" size={16} /></Link>
+        <Link to="/payments"><WorkspaceIcon name="payment" />Payments<WorkspaceIcon name="arrow" size={16} /></Link>
+        <Link to="/arrears"><WorkspaceIcon name="arrears" />Arrears<WorkspaceIcon name="arrow" size={16} /></Link>
+      </div>
 
       {/* Collection progress bar — (Paid + Partial) / total allotted */}
       {stats && stats.totalAllotted > 0 && (
@@ -209,7 +210,7 @@ export default function Dashboard() {
 
       {/* Unpaid list — sorted by balance descending */}
       <div className="section-header">
-        <span className="section-title">Unpaid Units</span>
+        <h2 className="section-title">Unpaid units</h2>
         {pending.length > 0 && <span className="badge badge-red">{pending.length}</span>}
       </div>
 

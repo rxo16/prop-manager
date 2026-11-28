@@ -30,14 +30,11 @@ function ProtectedRoute({ children, allowedRoles }) {
 function AppShell({ children }) {
   return (
     <div className="app-shell">
-      {/* Desktop sidebar — hidden on mobile via CSS */}
+      <a className="workspace-skip-link" href="#workspace-content">Skip to content</a>
       <Sidebar />
-      {/* Right side: mobile topbar (sticky) + scrollable content */}
-      <div style={{ flex:1, display:'flex', flexDirection:'column', minWidth:0, overflow:'hidden' }}>
-        <main className="main-content">
-          {children}
-        </main>
-      </div>
+      <main className="main-content" id="workspace-content" tabIndex={-1}>
+        {children}
+      </main>
     </div>
   )
 }

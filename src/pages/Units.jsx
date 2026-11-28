@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/Workspace'
 import { Alert, LoadingIndicator } from '../components/Feedback'
 import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
@@ -43,16 +44,17 @@ export default function Units() {
 
   return (
     <div className="page-content">
-      <div className="page-header-row">
-        <div className="page-header"><h1>Units</h1><p>{filtered.length} unit{filtered.length!==1?'s':''}</p></div>
+      <PageHeader title="Units" description={loading ? 'Manage units across your properties' : `${filtered.length} ${filtered.length === 1 ? 'unit' : 'units'} shown`}>
         <button className="btn btn-primary" onClick={openAdd}><span className="icon icon-add" aria-hidden="true" />Add Unit</button>
-      </div>
+      </PageHeader>
 
-      <div style={{ marginBottom:14 }}>
-        <select className="form-input form-select" style={{ maxWidth:240 }} value={filterProp} onChange={e => setFilterProp(e.target.value)}>
-          <option value="all">All Properties</option>
-          {properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+      <div className="workspace-toolbar">
+        <label>Property
+          <select className="form-input form-select" value={filterProp} onChange={e => setFilterProp(e.target.value)}>
+            <option value="all">All Properties</option>
+            {properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </label>
       </div>
 
       {loading ? <LoadingIndicator />

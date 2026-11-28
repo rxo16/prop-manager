@@ -11,4 +11,4 @@ PropManager uses DM Sans with a system sans-serif fallback. The shared styles in
 | Dialogs | Use `Modal` with a title and close callback. It uses a native dialog for focus containment and supports Escape, the close button and backdrop dismissal. |
 | Feedback | Use `Alert` with `error`, `info` or `success`, and `LoadingIndicator` for page loads. |
 
-Navigation structure, page-specific layouts and chart redesigns remain in subsequent milestones.
+The PM-03 through PM-05 workspace preview adds a role-based desktop sidebar, mobile tabs and account dialog, shared page headers, landlord dashboard shortcuts and property cards, and a responsive tenant sign-in and bill layout. The payment history data source and password recovery flow remain tracked in the PM-01 notes.

@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { PageHeader, WorkspaceIcon } from '../components/Workspace'
 import { Alert, LoadingIndicator } from '../components/Feedback'
 import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
@@ -49,15 +51,17 @@ export function Payments() {
 
   return (
     <div className="page-content">
-      <div className="page-header-row">
-        <div className="page-header"><h1>Payments</h1><p>{payments.length} payments · {fmt(total)}</p></div>
-        <button className="btn btn-primary" onClick={() => { setForm({...blank,billing_month:billingMonth}); setError(''); setShowModal(true) }}><span className="icon icon-add" aria-hidden="true" />Log</button>
-      </div>
+      <PageHeader title="Payments" description="Review receipts and record payments">
+        <button className="btn btn-primary" onClick={() => { setForm({...blank,billing_month:billingMonth}); setError(''); setShowModal(true) }}><span className="icon icon-add" aria-hidden="true" />Record payment</button>
+      </PageHeader>
 
-      <div style={{ marginBottom:14 }}>
-        <select className="form-input form-select" style={{ maxWidth:180 }} value={month} onChange={e => setMonth(e.target.value)}>
-          {monthOptions.map(o => <option key={o.val} value={o.val}>{o.label}</option>)}
-        </select>
+      <div className="workspace-toolbar">
+        <label>Billing month
+          <select className="form-input form-select" value={month} onChange={e => setMonth(e.target.value)}>
+            {monthOptions.map(o => <option key={o.val} value={o.val}>{o.label}</option>)}
+          </select>
+        </label>
+        {!loading && <p><strong>{payments.length}</strong> payments · <strong>{fmt(total)}</strong> recorded</p>}
       </div>
 
       {loading ? <LoadingIndicator />
@@ -178,13 +182,9 @@ export function Arrears() {
 
   return (
     <div className="page-content">
-      <div style={{ display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:16 }}>
-        <div className="page-header" style={{ marginBottom:0 }}>
-          <h1>Arrears</h1>
-          <p>Outstanding balance · {displayMonth || 'latest billing month'}</p>
-        </div>
-        <button className="btn btn-secondary btn-sm" onClick={load}>🔄 Refresh</button>
-      </div>
+      <PageHeader title="Arrears" description={`Outstanding balances · ${displayMonth || 'latest billing month'}`}>
+        <button className="btn btn-secondary" onClick={load}><WorkspaceIcon name="refresh" size={16} />Refresh</button>
+      </PageHeader>
 
       {rows.length>0 && (
         <div className="card" style={{ background:'var(--red-bg)',border:'1px solid var(--red-border)',marginBottom:16,display:'flex',alignItems:'center',justifyContent:'space-between' }}>
@@ -246,197 +246,109 @@ export function Arrears() {
   )
 }
 
-// ── MY BILL (Tenant) ──────────────────────────────────────
 export function MyBill() {
-  const [rows, setRows]   = useState([])
-  const [loading, setLoading] = useState(true)
-  const fmt = n => n!=null ? '₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:0}) : '—'
+  const [bill, setBill] = useState({ rows: [], loading: true, error: false })
+  const [attempt, setAttempt] = useState(0)
+  const fmt = value => value == null ? '—' : '₹' + Number(value).toLocaleString('en-IN', { maximumFractionDigits: 0 })
 
   useEffect(() => {
-  async function load() {
-    setLoading(true)
+    const controller = new AbortController()
 
-    // Step 1: Find the latest billing month that exists in the ledger
-    const { data: latestEntry } = await supabase
-      .from('monthly_ledger')
-      .select('billing_month')
-      .order('billing_month', { ascending: false })
-      .limit(1)
+    async function load() {
+      setBill({ rows: [], loading: true, error: false })
+      try {
+        const { data: latest, error: latestError } = await supabase
+          .from('monthly_ledger')
+          .select('billing_month')
+          .order('billing_month', { ascending: false })
+          .limit(1)
+          .abortSignal(controller.signal)
+        if (latestError) throw latestError
 
-    if (!latestEntry || latestEntry.length === 0) {
-      setRows([]); setLoading(false); return
+        let rows = []
+        if (latest.length) {
+          const { data, error } = await supabase
+            .from('monthly_ledger')
+            .select('id,billing_month,balance,status,gross_bill,paid,electricity_bill,rent,maintenance,arrears_bf,total_due,units(unit_number)')
+            .eq('billing_month', latest[0].billing_month)
+            .not('allottee_id', 'is', null)
+            .gt('balance', 0)
+            .order('balance', { ascending: false })
+            .abortSignal(controller.signal)
+          if (error) throw error
+          rows = data
+        }
+        if (!controller.signal.aborted) setBill({ rows, loading: false, error: false })
+      } catch {
+        if (!controller.signal.aborted) setBill({ rows: [], loading: false, error: true })
+      }
     }
 
-    const latestMonth = latestEntry[0].billing_month
-
-    // Step 2: Get ALL rows for that latest month only — regardless of status
-    // Then filter to only those with outstanding balance
-    const { data: monthRows } = await supabase
-      .from('monthly_ledger')
-      .select('*,units(unit_number,properties(name)),allottees(full_name)')
-      .eq('billing_month', latestMonth)
-      .not('allottee_id', 'is', null)  // only allotted units
-      .gt('balance', 0)                // only those with balance due
-      .order('balance', { ascending: false })
-
-    setRows(monthRows || [])
-    setLoading(false)
-  }
     load()
-  },[])
-
-  const current = rows[0]
+    return () => controller.abort()
+  }, [attempt])
 
   return (
-    <div className="page-content">
-      <div className="page-header"><h1>My Bill</h1><p>Your billing history</p></div>
+    <div className="page-content tenant-content">
+      <PageHeader title="My Bill" description="Review the outstanding charges in your latest billing month.">
+        <Link className="btn btn-secondary" to="/my-payments">My payments<WorkspaceIcon name="arrow" size={16} /></Link>
+      </PageHeader>
 
-      {current && (
-        <div style={{ display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:20 }}>
-          <div className="stat-card" style={{ gridColumn:'1/-1',background:current.balance>0?'var(--red-bg)':'var(--green-bg)',border:`1px solid ${current.balance>0?'var(--red-border)':'var(--green-border)'}` }}>
-            <div className="stat-label">Amount Due — {current.billing_month?format(new Date(current.billing_month),'MMMM yyyy'):''}</div>
-            <div className="stat-value" style={{ color:current.balance>0?'var(--red)':'var(--green)',fontSize:'2rem' }}>{fmt(current.balance)}</div>
-            <span className={`badge ${current.status==='Paid'?'badge-green':current.status==='Partial'?'badge-yellow':'badge-red'}`} style={{ marginTop:6 }}>{current.status}</span>
-          </div>
-          <div className="stat-card"><div className="stat-label">Gross Bill</div><div className="stat-value" style={{ fontSize:'1.2rem' }}>{fmt(current.gross_bill)}</div></div>
-          <div className="stat-card"><div className="stat-label">Paid</div><div className="stat-value" style={{ fontSize:'1.2rem',color:'var(--green)' }}>{fmt(current.paid)}</div></div>
-        </div>
-      )}
-
-      {loading ? <LoadingIndicator />
-      : rows.length===0 ? (
-        <div className="empty-state"><div className="empty-icon">📄</div><p>No billing history yet.</p></div>
-      ) : (
+      {bill.loading && <LoadingIndicator />}
+      {bill.error && (
         <>
-          <div className="mobile-list">
-            {rows.map(r => (
-              <div key={r.id} className="list-card">
-                <div className="list-card-row">
-                  <div>
-                    <div style={{ fontWeight:700,fontSize:15,color:'var(--text)' }}>{r.billing_month?format(new Date(r.billing_month),'MMMM yyyy'):'—'}</div>
-                    <div style={{ color:'var(--text2)',fontSize:12 }}>Unit {r.units?.unit_number}</div>
-                  </div>
-                  <span className={`badge ${r.status==='Paid'?'badge-green':r.status==='Partial'?'badge-yellow':'badge-red'}`}>{r.status}</span>
-                </div>
-                <div style={{ display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8,marginTop:10 }}>
-                  {[['Electricity',fmt(r.electricity_bill)],['Rent',fmt(r.rent)],['Maintenance',fmt(r.maintenance)],['Arrears B/F',fmt(r.arrears_bf)],['Total Due',fmt(r.total_due)],['Balance',fmt(r.balance)]].map(([l,v],i) => (
-                    <div key={l}><div className="list-card-label">{l}</div><div className="list-card-value" style={{ color:i===5&&r.balance>0?'var(--red)':i===5?'var(--green)':undefined }}>{v}</div></div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Month</th><th>Electricity</th><th>Rent</th><th>Maint.</th><th>Arrears B/F</th><th>Total Due</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
-              <tbody>
-                {rows.map(r => (
-                  <tr key={r.id}>
-                    <td style={{ fontWeight:600,color:'var(--text)' }}>{r.billing_month?format(new Date(r.billing_month),'MMM yyyy'):'—'}</td>
-                    <td>{fmt(r.electricity_bill)}</td>
-                    <td>{fmt(r.rent)}</td>
-                    <td>{fmt(r.maintenance)}</td>
-                    <td style={{ color:r.arrears_bf>0?'var(--red)':'var(--text3)' }}>{fmt(r.arrears_bf)}</td>
-                    <td style={{ fontWeight:600 }}>{fmt(r.total_due)}</td>
-                    <td style={{ color:'var(--green)' }}>{fmt(r.paid)}</td>
-                    <td style={{ fontWeight:700,color:r.balance>0?'var(--red)':'var(--green)' }}>{fmt(r.balance)}</td>
-                    <td><span className={`badge ${r.status==='Paid'?'badge-green':r.status==='Partial'?'badge-yellow':'badge-red'}`}>{r.status}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Alert variant="error">We couldn’t load your bill. Please try again.</Alert>
+          <button className="btn btn-secondary" onClick={() => setAttempt(value => value + 1)}>Try again</button>
         </>
       )}
+      {!bill.loading && !bill.error && bill.rows.length === 0 && (
+        <div className="card empty-state">
+          <span className="property-icon"><WorkspaceIcon name="ledger" /></span>
+          <h2>No outstanding bill</h2>
+          <p>There is no outstanding bill to display for your latest billing month.</p>
+        </div>
+      )}
+      <div className="bill-stack">
+        {bill.rows.map(row => (
+          <article className="bill-card" key={row.id}>
+            <header className="bill-hero">
+              <div>
+                <p>{format(new Date(row.billing_month), 'MMMM yyyy')}{row.units?.unit_number && ` · Unit ${row.units.unit_number}`}</p>
+                <h2>Amount due</h2>
+                <strong>{fmt(row.balance)}</strong>
+              </div>
+              {row.status && <span className={`badge ${row.status === 'Paid' ? 'badge-green' : row.status === 'Partial' ? 'badge-yellow' : 'badge-red'}`}>{row.status}</span>}
+            </header>
+            <div className="bill-detail">
+              <h3>Bill breakdown</h3>
+              <dl>
+                {[
+                  ['Rent', row.rent], ['Maintenance', row.maintenance],
+                  ['Electricity', row.electricity_bill], ['Opening arrears', row.arrears_bf],
+                  ['Gross bill', row.gross_bill], ['Total due', row.total_due], ['Paid', row.paid],
+                ].map(([label, value]) => (
+                  <div key={label}><dt>{label}</dt><dd>{fmt(value)}</dd></div>
+                ))}
+              </dl>
+            </div>
+          </article>
+        ))}
+      </div>
     </div>
   )
 }
 
-// ── MY PAYMENTS (Tenant) ──────────────────────────────────
 export function MyPayments() {
-  const [payments, setPayments] = useState([])
-  const [loading, setLoading]   = useState(true)
-  const fmt = n => '₹'+Number(n||0).toLocaleString('en-IN')
-
-  useEffect(() => {
-  async function load() {
-    setLoading(true)
-
-    // Step 1: Find the latest billing month that exists in the ledger
-    const { data: latestEntry } = await supabase
-      .from('monthly_ledger')
-      .select('billing_month')
-      .order('billing_month', { ascending: false })
-      .limit(1)
-
-    if (!latestEntry || latestEntry.length === 0) {
-      setRows([]); setLoading(false); return
-    }
-
-    const latestMonth = latestEntry[0].billing_month
-
-    // Step 2: Get ALL rows for that latest month only — regardless of status
-    // Then filter to only those with outstanding balance
-    const { data: monthRows } = await supabase
-      .from('monthly_ledger')
-      .select('*,units(unit_number,properties(name)),allottees(full_name)')
-      .eq('billing_month', latestMonth)
-      .not('allottee_id', 'is', null)  // only allotted units
-      .gt('balance', 0)                // only those with balance due
-      .order('balance', { ascending: false })
-
-    setRows(monthRows || [])
-    setLoading(false)
-  }
-    load()
-  },[])
-
-  const total = payments.reduce((s,p) => s+(p.amount||0),0)
-
   return (
-    <div className="page-content">
-      <div className="page-header"><h1>My Payments</h1><p>Total paid: {fmt(total)}</p></div>
-      {loading ? <LoadingIndicator />
-      : payments.length===0 ? (
-        <div className="empty-state"><div className="empty-icon">💳</div><p>No payments recorded yet.</p></div>
-      ) : (
-        <>
-          <div className="mobile-list">
-            {payments.map(p => (
-              <div key={p.id} className="list-card">
-                <div className="list-card-row">
-                  <div>
-                    <div style={{ fontWeight:700,fontSize:15,color:'var(--green)' }}>{fmt(p.amount)}</div>
-                    <div style={{ color:'var(--text2)',fontSize:12 }}>{p.billing_month?format(new Date(p.billing_month),'MMMM yyyy'):'—'}</div>
-                  </div>
-                  <div style={{ textAlign:'right' }}>
-                    <span className="badge badge-blue">{p.mode}</span>
-                    <div style={{ fontSize:12,color:'var(--text3)',marginTop:4 }}>{p.payment_date?format(new Date(p.payment_date),'dd MMM yyyy'):''}</div>
-                  </div>
-                </div>
-                {p.reference && <div style={{ fontSize:12,color:'var(--text3)',marginTop:6,fontFamily:'monospace' }}>{p.reference}</div>}
-              </div>
-            ))}
-          </div>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Date</th><th>For Month</th><th>Unit</th><th>Amount</th><th>Mode</th><th>Reference</th></tr></thead>
-              <tbody>
-                {payments.map(p => (
-                  <tr key={p.id}>
-                    <td>{p.payment_date?format(new Date(p.payment_date),'dd MMM yyyy'):'—'}</td>
-                    <td>{p.billing_month?format(new Date(p.billing_month),'MMM yyyy'):'—'}</td>
-                    <td>{p.units?.unit_number}</td>
-                    <td style={{ color:'var(--green)',fontWeight:600 }}>{fmt(p.amount)}</td>
-                    <td><span className="badge badge-blue">{p.mode}</span></td>
-                    <td style={{ color:'var(--text3)',fontFamily:'monospace',fontSize:12 }}>{p.reference||'—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+    <div className="page-content tenant-content">
+      <PageHeader title="My Payments" description="Payment history">
+        <Link className="btn btn-secondary" to="/my-bill">View my bill<WorkspaceIcon name="arrow" size={16} /></Link>
+      </PageHeader>
+      <div className="card empty-state">
+        <span className="property-icon"><WorkspaceIcon name="payment" /></span>
+        <h2>Payment history is unavailable</h2>
+        <p>Contact your property manager if you need a receipt or confirmation of a payment.</p>
+      </div>
     </div>
   )
 }

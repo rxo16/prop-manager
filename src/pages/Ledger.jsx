@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/Workspace'
 import { Alert, LoadingIndicator } from '../components/Feedback'
 import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
@@ -115,22 +116,25 @@ export default function Ledger() {
 
   return (
     <div className="page-content">
-      <div className="page-header">
-        <h1>Monthly Ledger</h1>
-        <p>Enter readings · Set opening units · Adjust arrears</p>
-      </div>
+      <PageHeader title="Monthly Ledger" description="Review monthly bills, enter meter readings and adjust opening balances." />
 
       {/* Controls */}
-      <div className="filter-row" style={{ display:'flex', gap:10, marginBottom:14, flexWrap:'wrap', alignItems:'center' }}>
-        <select className="form-input form-select" style={{ width:150 }} value={month} onChange={e => setMonth(e.target.value)}>
-          {monthOptions.map(o => <option key={o.val} value={o.val}>{o.label}</option>)}
-        </select>
-        <select className="form-input form-select" style={{ width:140 }} value={filterStatus} onChange={e => setFilter(e.target.value)}>
-          <option value="all">All Statuses</option>
-          <option value="Unpaid">Unpaid</option>
-          <option value="Partial">Partial</option>
-          <option value="Paid">Paid</option>
-        </select>
+      <div className="workspace-toolbar">
+        <label>
+          Billing month
+          <select className="form-input form-select" value={month} onChange={e => setMonth(e.target.value)}>
+            {monthOptions.map(o => <option key={o.val} value={o.val}>{o.label}</option>)}
+          </select>
+        </label>
+        <label>
+          Payment status
+          <select className="form-input form-select" value={filterStatus} onChange={e => setFilter(e.target.value)}>
+            <option value="all">All statuses</option>
+            <option value="Unpaid">Unpaid</option>
+            <option value="Partial">Partial</option>
+            <option value="Paid">Paid</option>
+          </select>
+        </label>
         <button className="btn btn-primary" onClick={handleInit} disabled={initing}>
           {initing ? 'Initializing…' : '⚡ Initialize Month'}
         </button>

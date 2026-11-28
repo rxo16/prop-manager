@@ -30,7 +30,7 @@ The browser uses the Supabase Auth session APIs to restore and observe sessions,
 | `properties` | Role lookup, dashboard count, reads and related joins, create, edit and delete | Landlord access scoped to owned properties. Tenant reads limited to property details needed for their own records. |
 | `units` | Reads and related joins, create, edit and delete | Landlord access scoped through property ownership. Tenant reads limited to their own occupancy records and required unit details. |
 | `allottees` | Reads and related joins, create, edit and record move-out | Landlord access scoped through the allottee's unit and property. Tenant reads scoped to their own allottee identity and required fields. |
-| `monthly_ledger` | Dashboard, ledger, arrears, My Bill and current My Payments reads, plus closing-reading updates | Landlord access scoped through owned units. Tenant reads restricted to their own allottee records. Closing-reading updates require landlord authorization on the affected row. |
+| `monthly_ledger` | Dashboard, ledger, arrears and My Bill reads, plus closing-reading updates | Landlord access scoped through owned units. Tenant reads restricted to their own allottee records. Closing-reading updates require landlord authorization on the affected row. |
 | `payments` | Landlord listing and payment insertion | Landlord access scoped to owned units. Insertions should validate unit/allottee association. Any tenant payment history requires read access scoped to that tenant's allottee identity. |
 
 | RPC | Frontend caller | Expected database access |
@@ -43,6 +43,6 @@ Anonymous callers should have no access to the listed application records or bil
 
 ## Pre-existing issues and open scope
 
-- My Payments reads `monthly_ledger` and calls an undefined `setRows` instead of populating its payment state. Vite's baseline build passes despite this runtime defect. The intended payments query and tenant isolation need verification before changing this financial display.
+- The baseline My Payments screen read `monthly_ledger` and crashed by calling an undefined state setter. The workspace preview now shows a dedicated unavailable state. Before enabling tenant payment history, verify the link from the authenticated account to its allottee records and confirm that payment RLS permits only those records. A real history requires the existing database policy definitions or read-only access to a nonproduction schema.
 - The auth context exposes a reset-email helper. The existing login screen has no reset request control or password update flow. Completing the tenant login and recovery interface belongs with PM-05.
 - A successful role lookup still uses property ownership to choose landlord or tenant navigation. An unsuccessful lookup now blocks protected pages and offers reload or sign-out. Auth session changes cancel pending lookups so obsolete results cannot update a newer session.

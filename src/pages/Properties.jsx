@@ -1,3 +1,4 @@
+import { PageHeader, WorkspaceIcon } from '../components/Workspace'
 import { Alert, LoadingIndicator } from '../components/Feedback'
 import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
@@ -43,13 +44,9 @@ export default function Properties() {
 
   return (
     <div className="page-content">
-      <div className="page-header-row">
-        <div className="page-header">
-          <h1>Properties</h1>
-          <p>{properties.length} propert{properties.length!==1?'ies':'y'}</p>
-        </div>
+      <PageHeader title="Properties" description={loading ? 'Manage your property portfolio' : `${properties.length} ${properties.length === 1 ? 'property' : 'properties'} in your portfolio`}>
         <button className="btn btn-primary" onClick={openAdd}><span className="icon icon-add" aria-hidden="true" />Add Property</button>
-      </div>
+      </PageHeader>
 
       {loading ? <LoadingIndicator />
       : properties.length === 0 ? (
@@ -59,25 +56,17 @@ export default function Properties() {
           <button className="btn btn-primary" onClick={openAdd}><span className="icon icon-add" aria-hidden="true" />Add Property</button>
         </div>
       ) : (
-        <div style={{ display:'grid',gap:10 }}>
+        <div className="property-grid">
           {properties.map(p => (
-            <div key={p.id} className="list-card">
-              <div className="list-card-row">
-                <div style={{ display:'flex',gap:12,alignItems:'center',flex:1 }}>
-                  <div style={{ width:42,height:42,borderRadius:12,background:'var(--accent-light)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:20,flexShrink:0 }}>🏢</div>
-                  <div style={{ flex:1,minWidth:0 }}>
-                    <div style={{ fontWeight:700,fontSize:15,color:'var(--text)' }}>{p.name}</div>
-                    <div style={{ color:'var(--text2)',fontSize:12,marginTop:2,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis' }}>
-                      {[p.address,p.city,p.state,p.pin_code].filter(Boolean).join(', ')}
-                    </div>
-                  </div>
-                </div>
-                <div style={{ display:'flex',gap:6,flexShrink:0 }}>
-                  <button className="btn btn-secondary btn-sm" onClick={() => openEdit(p)}>Edit</button>
-                  <button className="btn btn-danger btn-sm" onClick={() => handleDelete(p.id)}>Del</button>
-                </div>
+            <article key={p.id} className="card property-card">
+              <span className="property-icon"><WorkspaceIcon name="property" size={24} /></span>
+              <h2>{p.name}</h2>
+              <p>{[p.address, p.city, p.state, p.pin_code].filter(Boolean).join(', ') || 'Address unavailable'}</p>
+              <div className="property-actions">
+                <button className="btn btn-secondary btn-sm" onClick={() => openEdit(p)}>Edit property</button>
+                <button className="btn btn-danger btn-sm" onClick={() => handleDelete(p.id)}>Delete</button>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}

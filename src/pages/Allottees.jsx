@@ -1,3 +1,4 @@
+import { PageHeader } from '../components/Workspace'
 import { Alert, LoadingIndicator } from '../components/Feedback'
 import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
@@ -53,15 +54,14 @@ export default function Allottees() {
 
   return (
     <div className="page-content">
-      <div className="page-header-row">
-        <div className="page-header"><h1>Allottees</h1><p>{filtered.length} {filterActive?'active':'total'}</p></div>
-        <div style={{ display:'flex',gap:8 }}>
+      <PageHeader title="Allottees" description={loading ? 'Manage occupancy and move-outs' : `${filtered.length} ${filterActive ? 'active allottees' : 'allottees shown'}`}>
+        <div className="workspace-inline-actions">
           <button className={`btn btn-sm ${filterActive?'btn-primary':'btn-secondary'}`} onClick={() => setFilterActive(!filterActive)}>
-            {filterActive?'All':'Active'}
+            {filterActive ? 'Show all' : 'Show active'}
           </button>
-          <button className="btn btn-primary" onClick={openAdd}><span className="icon icon-add" aria-hidden="true" />Add</button>
+          <button className="btn btn-primary" onClick={openAdd}><span className="icon icon-add" aria-hidden="true" />Add allottee</button>
         </div>
-      </div>
+      </PageHeader>
 
       {loading ? <LoadingIndicator />
       : filtered.length===0 ? (
