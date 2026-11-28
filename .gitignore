@@ -1,0 +1,19 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.local
+
+# Dependencies and build output
+node_modules/
+dist/
+dist-ssr/
+.vite/
+.netlify/
+coverage/
+
+# Local tooling and logs
+*.log
+.DS_Store
+.idea/
+.vscode/
