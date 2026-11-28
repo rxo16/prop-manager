@@ -483,18 +483,34 @@ tbody tr:hover td, tbody tr:focus-within td { background: var(--bg3); }
 .ledger-lines > div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding: 8px 0; }
 .ledger-lines dt { color: var(--text2); }
 .ledger-lines dd { font-weight: 750; text-align: right; }
-.ledger-account-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
 .ledger-statement-balance + .ledger-muted { margin-top: 10px; }
-.allottee-history { display: grid; gap: 14px; align-items: start; }
-.allottee-history-panel { min-width: 0; }
-.allottee-history-panel h3 { margin-bottom: 6px; }
-.allottee-entries { list-style: none; margin: 10px 0; }
-.allottee-entries li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
-.allottee-entry-value { display: grid; justify-items: end; gap: 4px; flex: none; }
+.allottee-dashboard-heading { display: flex; align-items: center; gap: 12px; margin: 24px 0 16px; }
+.allottee-dashboard-heading h2 { font-size: clamp(1.35rem, 4vw, 1.8rem); overflow-wrap: anywhere; }
+.allottee-dashboard-heading p { color: var(--text2); }
+.allottee-summary { display: grid; gap: 10px; margin-bottom: 24px; }
+.allottee-summary-card { min-width: 0; border-top: 3px solid #316b5c; padding: 14px; }
+.allottee-summary-card:nth-child(2) { border-top-color: var(--accent); }
+.allottee-summary-card:nth-child(3) { border-top-color: #bc792c; }
+.allottee-summary-card dt { display: flex; align-items: center; gap: 8px; color: var(--text2); font-weight: 700; }
+.allottee-summary-card dd { font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 800; overflow-wrap: anywhere; }
+.allottee-summary-card .allottee-summary-detail { font-size: .86rem; font-weight: 400; color: var(--text2); }
+.allottee-unavailable { font-size: 1.12rem; color: var(--text2); }
+.allottee-transactions-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.allottee-transactions-heading h3 { font-size: 1.2rem; }
+.allottee-transactions-heading label { color: var(--text2); font-size: .84rem; font-weight: 700; }
+.allottee-transactions { padding: 4px 12px; }
+.allottee-transactions > p, .allottee-transactions > button { margin-block: 8px; }
+.allottee-entries { list-style: none; }
+.allottee-entries li { display: flex; align-items: flex-start; gap: 8px; padding: 12px 0; }
+.allottee-entries li + li { border-top: 1px solid var(--border); }
+.allottee-transaction-icon { display: grid; place-items: center; width: 31px; height: 31px; flex: none; border-radius: 8px; background: #e1f2eb; color: #19463f; }
+.allottee-transaction-icon.payment { background: var(--accent-light); color: var(--accent2); }
+.allottee-transaction-description { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.allottee-entry-value { display: grid; justify-items: end; gap: 4px; text-align: right; max-width: 42%; overflow-wrap: anywhere; }
 
 @media (min-width: 769px) {
   .ledger-switch { width: max-content; }
   .ledger-month-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ledger-bills { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
-  .allottee-history { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .allottee-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

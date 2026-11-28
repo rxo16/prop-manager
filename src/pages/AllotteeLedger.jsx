@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { Alert, LoadingIndicator } from '../components/Feedback'
 import { ledgerMoney, LedgerStatement } from '../components/LedgerStatement'
+import { WorkspaceIcon } from '../components/Workspace'
 import { supabase } from '../lib/supabase'
 
 const pageSize = 30
@@ -85,96 +86,160 @@ export default function AllotteeLedger() {
   )
 }
 
-function AllotteeHistory({ allottee }) {
-  const [statement, setStatement] = useState(null)
-
-  return (
-    <>
-      <div className="ledger-account-heading">
-        <h2>{allottee.full_name}</h2>
-      </div>
-      <div className="allottee-history">
-        <HistorySection allotteeId={allottee.id} invoices onStatement={setStatement} />
-        <HistorySection allotteeId={allottee.id} />
-      </div>
-      {statement && <LedgerStatement row={{ ...statement, allottees: allottee }} onClose={() => setStatement(null)} historical />}
-    </>
-  )
+async function loadTransactions(allotteeId, invoices, signal) {
+  const rows = []
+  const batchSize = 200
+  while (!signal.aborted) {
+    const query = invoices
+      ? supabase.from('monthly_ledger').select('*,units(unit_number,properties(name))').order('billing_month', { ascending: false })
+      : supabase.from('payments').select('id,payment_date,billing_month,amount,mode,reference,units(unit_number)').order('payment_date', { ascending: false })
+    const { data, error } = await query.eq('allottee_id', allotteeId).order('id', { ascending: false })
+      .range(rows.length, rows.length + batchSize - 1).abortSignal(signal)
+    if (error) throw error
+    rows.push(...data)
+    if (data.length < batchSize) return rows
+  }
+  return []
 }
 
-function HistorySection({ allotteeId, invoices, onStatement }) {
-  const [limit, setLimit] = useState(pageSize)
-  const [items, setItems] = useState([])
-  const [loadedLimit, setLoadedLimit] = useState(0)
-  const [error, setError] = useState(false)
+function totalAmount(transactions) {
+  let paise = 0
+  for (const { amount } of transactions) {
+    if (amount == null || amount === '' || !Number.isFinite(Number(amount))) return null
+    paise += Math.round(Number(amount) * 100)
+  }
+  return paise / 100
+}
+
+function AllotteeHistory({ allottee }) {
+  const [history, setHistory] = useState({ loading: true, invoices: [], payments: [] })
   const [attempt, setAttempt] = useState(0)
-  const [hasMore, setHasMore] = useState(false)
+  const [statement, setStatement] = useState(null)
+  const [type, setType] = useState('all')
+  const [limit, setLimit] = useState(pageSize)
 
   useEffect(() => {
     const controller = new AbortController()
     async function load() {
-      try {
-        const offset = items.length
-        const query = invoices
-          ? supabase.from('monthly_ledger').select('*,units(unit_number,properties(name))').order('billing_month', { ascending: false })
-          : supabase.from('payments').select('id,payment_date,billing_month,amount,mode,reference,units(unit_number)').order('payment_date', { ascending: false })
-        const { data, error } = await query.eq('allottee_id', allotteeId).order('id', { ascending: false })
-          .range(offset, offset + pageSize)
-          .abortSignal(controller.signal)
-        if (error) throw error
-        if (controller.signal.aborted) return
-        setItems(previous => [...previous, ...data.slice(0, pageSize)])
-        setHasMore(data.length > pageSize)
-        setLoadedLimit(limit)
-      } catch {
-        if (!controller.signal.aborted) setError(true)
-      }
+      const [invoices, payments] = await Promise.allSettled([
+        loadTransactions(allottee.id, true, controller.signal),
+        loadTransactions(allottee.id, false, controller.signal),
+      ])
+      if (controller.signal.aborted) return
+      setHistory({
+        loading: false,
+        invoices: invoices.status === 'fulfilled' ? invoices.value : null,
+        payments: payments.status === 'fulfilled' ? payments.value : null,
+      })
     }
-    if (loadedLimit !== limit) load()
+    load()
     return () => controller.abort()
-  }, [allotteeId, invoices, limit, loadedLimit, attempt, items.length])
+  }, [allottee.id, attempt])
+
+  const invoices = (history.invoices || []).map(row => ({
+    row, type: 'invoice', date: row.billing_month, amount: row.gross_bill,
+  }))
+  const payments = (history.payments || []).map(row => ({
+    row, type: 'payment', date: row.payment_date, amount: row.amount,
+  }))
+  const transactions = [...invoices, ...payments]
+    .filter(entry => type === 'all' || type === entry.type)
+    .sort((left, right) => (right.date || '').localeCompare(left.date || ''))
+  const cards = [
+    { label: 'Invoice total', icon: 'ledger', value: history.invoices && totalAmount(invoices), detail: 'Gross charges across all recorded months.' },
+    { label: 'Payments received', icon: 'payment', value: history.payments && totalAmount(payments), detail: 'Receipts across all recorded dates.' },
+    { label: 'Overdue balance', icon: 'arrears', value: null, detail: 'Requires invoice due dates and verified payment allocations.' },
+  ]
+  const hasError = !history.invoices || !history.payments
 
   return (
-    <section className="card allottee-history-panel">
-      <h3>{invoices ? 'Monthly charges' : 'Payments received'}</h3>
-      {invoices && <p className="ledger-muted">Amounts here are the gross charges for each month. Open a bill to see its recorded arrears and balance.</p>}
-      {items.length > 0 && (
-        <ul className="allottee-entries">
-          {items.map(item => (
-            <li key={item.id}>
-              <div>
-                <strong>{invoices ? displayDate(item.billing_month, 'MMM yyyy') : displayDate(item.payment_date, 'dd MMM yyyy')}</strong>
-                <p className="ledger-muted">
-                  {[item.units?.unit_number != null && `Unit ${item.units.unit_number}`,
-                    !invoices && item.mode,
-                    !invoices && item.billing_month && `Billing month ${displayDate(item.billing_month, 'MMM yyyy')}`,
-                    !invoices && item.reference,
-                  ].filter(Boolean).join(' · ')}
-                </p>
+    <section className="allottee-dashboard" aria-label="Allottee financial dashboard">
+      <header className="allottee-dashboard-heading">
+        <span className="property-icon"><WorkspaceIcon name="people" /></span>
+        <div>
+          <h2>{allottee.full_name}</h2>
+          <p>{[allottee.units?.properties?.name, allottee.units?.unit_number != null && `Unit ${allottee.units.unit_number}`].filter(Boolean).join(' · ')}</p>
+        </div>
+      </header>
+
+      {history.loading ? <LoadingIndicator /> : (
+        <>
+          <dl className="allottee-summary">
+            {cards.map(card => (
+              <div className="card allottee-summary-card" key={card.label}>
+                <dt><WorkspaceIcon name={card.icon} size={18} />{card.label}</dt>
+                <dd>{card.value == null ? <span className="allottee-unavailable">Unavailable</span> : ledgerMoney(card.value)}</dd>
+                <dd className="allottee-summary-detail">{card.detail}</dd>
               </div>
-              <div className="allottee-entry-value">
-                <strong>{ledgerMoney(invoices ? item.gross_bill : item.amount)}</strong>
-                {invoices && <button className="btn btn-secondary btn-sm" onClick={() => onStatement(item)}>View bill</button>}
-              </div>
-            </li>
-          ))}
-        </ul>
+            ))}
+          </dl>
+          {hasError && (
+            <Alert variant="error">
+              Couldn’t load all of this allottee’s transactions.{' '}
+              <button className="btn btn-secondary btn-sm" onClick={() => {
+                setHistory(previous => ({ ...previous, loading: true }))
+                setAttempt(value => value + 1)
+              }}>Retry</button>
+            </Alert>
+          )}
+          <div className="allottee-transactions-heading">
+            <h3>Transactions</h3>
+            <label>
+              Transaction type
+              <select className="form-input form-select" aria-label="Transaction type" value={type} onChange={event => {
+                setType(event.target.value)
+                setLimit(pageSize)
+              }}>
+                <option value="all">All transactions</option>
+                <option value="invoice">Invoices</option>
+                <option value="payment">Payments</option>
+              </select>
+            </label>
+          </div>
+          <div className="card allottee-transactions">
+            {transactions.length ? (
+              <ul className="allottee-entries">
+                {transactions.slice(0, limit).map(entry => (
+                  <Transaction key={`${entry.type}-${entry.row.id}`} entry={entry} onStatement={setStatement} />
+                ))}
+              </ul>
+            ) : <p className="ledger-muted">{hasError ? 'No transactions available in this view.' : 'No matching transactions recorded.'}</p>}
+            {transactions.length > limit && <button className="btn btn-secondary btn-sm" onClick={() => setLimit(value => value + pageSize)}>Load more</button>}
+          </div>
+        </>
       )}
-      {error ? (
-        <Alert variant="error">
-          Couldn’t load {invoices ? 'monthly charges' : 'payments'}.{' '}
-          <button className="btn btn-secondary btn-sm" onClick={() => {
-            setError(false)
-            setAttempt(value => value + 1)
-          }}>Retry</button>
-        </Alert>
-      ) : loadedLimit !== limit ? <LoadingIndicator />
-        : items.length === 0 ? <p className="ledger-muted">No {invoices ? 'monthly charges' : 'payments'} recorded.</p>
-        : hasMore && <button className="btn btn-secondary btn-sm" onClick={() => setLimit(value => value + pageSize)}>Load more</button>}
+      {statement && <LedgerStatement row={{ ...statement, allottees: allottee }} onClose={() => setStatement(null)} historical />}
     </section>
   )
 }
 
-function displayDate(value, pattern) {
-  return value ? format(parseISO(value), pattern) : '—'
+function Transaction({ entry, onStatement }) {
+  const { row, date, amount } = entry
+  const invoice = entry.type === 'invoice'
+  const label = invoice ? 'Invoice' : 'Payment'
+  const displayDate = (value, pattern) => value ? format(parseISO(value), pattern) : '—'
+
+  return (
+    <li>
+      <span className={`allottee-transaction-icon ${invoice ? '' : 'payment'}`}>
+        <WorkspaceIcon name={invoice ? 'ledger' : 'payment'} size={18} />
+      </span>
+      <div className="allottee-transaction-description">
+        <strong>{label}</strong>
+        <p>{displayDate(date, invoice ? 'MMMM yyyy' : 'dd MMM yyyy')}</p>
+        <p className="ledger-muted">
+          {[
+            row.units?.unit_number != null && `Unit ${row.units.unit_number}`,
+            !invoice && row.mode,
+            !invoice && row.billing_month && `Billing month ${displayDate(row.billing_month, 'MMM yyyy')}`,
+            !invoice && row.reference,
+          ].filter(Boolean).join(' · ')}
+        </p>
+      </div>
+      <div className="allottee-entry-value">
+        <strong>{ledgerMoney(amount)}</strong>
+        {invoice && <button className="btn btn-secondary btn-sm" onClick={() => onStatement(row)}>View bill</button>}
+      </div>
+    </li>
+  )
 }
