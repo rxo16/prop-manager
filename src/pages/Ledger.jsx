@@ -1,18 +1,34 @@
-import { PageHeader } from '../components/Workspace'
+import { PageHeader, WorkspaceIcon } from '../components/Workspace'
 import { Alert, LoadingIndicator } from '../components/Feedback'
 import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { format } from 'date-fns'
-
-function StatusBadge({ status }) {
-  const map = { Paid:'badge-green', Partial:'badge-yellow', Unpaid:'badge-red' }
-  return <span className={`badge ${map[status]||'badge-blue'}`}>{status||'Unpaid'}</span>
-}
+import { format, parseISO } from 'date-fns'
+import { ledgerMoney as fmt, LedgerStatement, LedgerStatus } from '../components/LedgerStatement'
+import AllotteeLedger from './AllotteeLedger'
 
 export default function Ledger() {
+  const [view, setView] = useState('month')
+
+  return (
+    <div className="page-content ledger-page">
+      <PageHeader title="Ledger" description="Review monthly bills or look up an allottee’s invoices and payments." />
+      <div className="ledger-switch" role="group" aria-label="Ledger view">
+        <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}>Monthly ledger</button>
+        <button type="button" aria-pressed={view === 'allottee'} onClick={() => setView('allottee')}>Allottee ledger</button>
+      </div>
+      {view === 'month' ? <MonthlyLedger /> : <AllotteeLedger />}
+    </div>
+  )
+}
+
+function MonthlyLedger() {
   const [rows, setRows]             = useState([])
   const [loading, setLoading]       = useState(true)
+  const [loadError, setLoadError]   = useState(false)
+  const [readingError, setReadingError] = useState(false)
+  const [search, setSearch]         = useState('')
+  const [statement, setStatement]  = useState(null)
   const [savingClose, setSavingClose] = useState(null)
   const [month, setMonth]           = useState('2026-01')
   const [filterStatus, setFilter]   = useState('all')
@@ -35,18 +51,24 @@ export default function Ledger() {
 
   async function load() {
     setLoading(true)
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('monthly_ledger')
       .select('*, units(unit_number, properties(name)), allottees(full_name)')
       .eq('billing_month', billingMonth)
       .order('units(unit_number)')
     setRows(data || [])
+    setLoadError(Boolean(error))
     setLoading(false)
   }
 
   useEffect(() => { load() }, [month])
 
-  const filtered = filterStatus === 'all' ? rows : rows.filter(r => r.status === filterStatus)
+  const searchTerm = search.trim().toLowerCase()
+  const filtered = rows.filter(row =>
+    (filterStatus === 'all' || row.status === filterStatus) &&
+    [row.allottees?.full_name, row.units?.unit_number, row.units?.properties?.name]
+      .some(value => String(value ?? '').toLowerCase().includes(searchTerm))
+  )
 
   async function handleInit() {
     setIniting(true); setInitMsg('')
@@ -60,7 +82,9 @@ export default function Ledger() {
     const num = parseFloat(value)
     if (isNaN(num)) return
     setSavingClose(id)
-    await supabase.from('monthly_ledger').update({ closing_reading: num }).eq('id', id)
+    setReadingError(false)
+    const { error } = await supabase.from('monthly_ledger').update({ closing_reading: num }).eq('id', id)
+    setReadingError(Boolean(error))
     await load()
     setSavingClose(null)
   }
@@ -93,13 +117,11 @@ export default function Ledger() {
     setArrearsSaving(false)
   }
 
-  const fmt = n => n != null ? '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 }) : '—'
-
   const totals = rows.reduce((acc, r) => ({
-    gross:   acc.gross   + (r.gross_bill || 0),
-    due:     acc.due     + (r.total_due  || 0),
-    paid:    acc.paid    + (r.paid       || 0),
-    balance: acc.balance + (r.balance    || 0),
+    gross:   acc.gross   + (Number(r.gross_bill) || 0),
+    due:     acc.due     + (Number(r.total_due) || 0),
+    paid:    acc.paid    + (Number(r.paid) || 0),
+    balance: acc.balance + (Number(r.balance) || 0),
   }), { gross:0, due:0, paid:0, balance:0 })
 
   const monthOptions = (() => {
@@ -115,14 +137,19 @@ export default function Ledger() {
   })()
 
   return (
-    <div className="page-content">
-      <PageHeader title="Monthly Ledger" description="Review monthly bills, enter meter readings and adjust opening balances." />
+    <>
+      <div className="ledger-month-heading">
+        <h2>{format(parseISO(billingMonth), 'MMMM yyyy')}</h2>
+        <button className="btn btn-secondary" onClick={handleInit} disabled={initing || loading || loadError}>
+          {initing ? 'Initializing…' : 'Initialize month'}
+        </button>
+      </div>
 
       {/* Controls */}
-      <div className="workspace-toolbar">
+      <div className="workspace-toolbar ledger-filter">
         <label>
           Billing month
-          <select className="form-input form-select" value={month} onChange={e => setMonth(e.target.value)}>
+          <select className="form-input form-select" value={month} disabled={loading || initing || savingClose !== null} onChange={e => { setInitMsg(''); setReadingError(false); setMonth(e.target.value) }}>
             {monthOptions.map(o => <option key={o.val} value={o.val}>{o.label}</option>)}
           </select>
         </label>
@@ -135,214 +162,83 @@ export default function Ledger() {
             <option value="Paid">Paid</option>
           </select>
         </label>
-        <button className="btn btn-primary" onClick={handleInit} disabled={initing}>
-          {initing ? 'Initializing…' : '⚡ Initialize Month'}
-        </button>
-        {initMsg && <span style={{ fontSize:12, color:initMsg.startsWith('✅')?'var(--green)':'var(--red)' }}>{initMsg}</span>}
+        <label>
+          Search ledger
+          <input className="form-input" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Name, unit or property" />
+        </label>
       </div>
+      {initMsg && <Alert variant={initMsg.startsWith('✅') ? 'success' : 'error'}>{initMsg.slice(2).trim()}</Alert>}
+      {readingError && <Alert variant="error">The closing reading could not be saved. Check the reading and try again.</Alert>}
 
-      {/* First month tip */}
-      {month === '2026-01' && rows.length > 0 && (
-        <Alert variant="info" style={{ marginBottom:14 }}>
-          💡 <strong>First month setup:</strong> Use <strong>Edit Opening</strong> to set the meter reading at the start of January, and <strong>Edit Arrears</strong> to enter any dues owed before you started using this app.
-        </Alert>
-      )}
-
-      {/* Summary bar */}
-      {rows.length > 0 && (
-        <div className="summary-bar" style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:10, marginBottom:16 }}>
+      {!loading && !loadError && rows.length > 0 && (
+        <dl className="ledger-month-totals">
           {[
-            { label:'Gross Billed', value:fmt(totals.gross),   color:'var(--text)' },
-            { label:'Total Due',    value:fmt(totals.due),     color:'var(--accent)' },
-            { label:'Collected',    value:fmt(totals.paid),    color:'var(--green)' },
-            { label:'Outstanding',  value:fmt(totals.balance), color:'var(--red)' },
-          ].map(s => (
-            <div key={s.label} className="card card-sm" style={{ textAlign:'center' }}>
-              <div style={{ fontSize:10, color:'var(--text3)', marginBottom:4, textTransform:'uppercase', letterSpacing:'0.8px', fontWeight:600 }}>{s.label}</div>
-              <div style={{ fontFamily:'var(--font-head)', fontSize:'1rem', fontWeight:700, color:s.color }}>{s.value}</div>
-            </div>
+            ['Gross billed', totals.gross], ['Total due', totals.due],
+            ['Collected', totals.paid], ['Outstanding', totals.balance],
+          ].map(([label, amount]) => (
+            <div key={label}><dt>{label}</dt><dd>{fmt(amount)}</dd></div>
           ))}
-        </div>
+        </dl>
       )}
 
-      {loading ? (
-        <LoadingIndicator />
+      {loading ? <LoadingIndicator /> : loadError ? (
+        <Alert variant="error">
+          Couldn’t load the monthly ledger.{' '}
+          <button className="btn btn-secondary btn-sm" onClick={load}>Retry</button>
+        </Alert>
       ) : filtered.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-icon">📋</div>
-          <p>No ledger rows for {format(new Date(billingMonth), 'MMMM yyyy')}.</p>
-          <p style={{ fontSize:12, marginTop:8 }}>Click <strong>Initialize Month</strong> above to create rows for all units.</p>
+        <div className="card empty-state">
+          <span className="property-icon"><WorkspaceIcon name="ledger" /></span>
+          <h2>{rows.length ? 'No matching bills' : 'No bills for this month'}</h2>
+          <p>{rows.length ? 'Try changing your search or payment status.' : 'Use Initialize month to create ledger rows.'}</p>
         </div>
       ) : (
-        <>
-          {/* ── MOBILE LIST ── */}
-          <div className="mobile-list">
-            {filtered.map(row => (
-              <div key={row.id} className="list-card">
-                {/* Header */}
-                <div className="list-card-row">
-                  <div>
-                    <div style={{ fontWeight:700, fontSize:15, color:'var(--text)' }}>
-                      Unit {row.units?.unit_number}
-                    </div>
-                    <div style={{ color:'var(--text2)', fontSize:12 }}>
-                      {row.allottees?.full_name || 'Vacant'} · {row.units?.properties?.name}
-                    </div>
-                  </div>
-                  <StatusBadge status={row.status} />
+        <section aria-label="Monthly bills" className="ledger-bills">
+          {filtered.map(row => (
+            <article key={row.id} className="card ledger-bill">
+              <div className="ledger-bill-header">
+                <div>
+                  <h3>{row.allottees?.full_name || 'Vacant'}</h3>
+                  <p>{[row.units?.unit_number != null && `Unit ${row.units.unit_number}`, row.units?.properties?.name].filter(Boolean).join(' · ')}</p>
                 </div>
-
-                {/* Readings row */}
-                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginTop:12 }}>
-                  {/* Opening reading */}
-                  <div style={{ background:'var(--bg3)', borderRadius:'var(--radius-xs)', padding:'10px 12px' }}>
-                    <div style={{ fontSize:10, color:'var(--text3)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.5px', marginBottom:4 }}>Opening Units</div>
-                    <div style={{ fontFamily:'monospace', fontSize:15, fontWeight:700, color:'var(--text)', marginBottom:6 }}>
-                      {row.opening_reading ?? '—'}
-                    </div>
-                    <button className="btn btn-secondary btn-sm" style={{ width:'100%', justifyContent:'center' }}
-                      onClick={() => { setOpenModal(row); setOpenVal(row.opening_reading||''); setOpenMsg('') }}>
-                      ✏️ Edit Opening
-                    </button>
-                  </div>
-                  {/* Closing reading */}
-                  <div style={{ background:'var(--yellow-bg)', border:'1px dashed var(--yellow-border)', borderRadius:'var(--radius-xs)', padding:'10px 12px' }}>
-                    <div style={{ fontSize:10, color:'var(--yellow)', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.5px', marginBottom:4 }}>Closing Units</div>
-                    <ClosingReadingInput
-                      row={row}
-                      saving={savingClose === row.id}
-                      onSave={val => updateClosingReading(row.id, val)}
-                    />
-                  </div>
-                </div>
-
-                {/* Bill breakdown */}
-                <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:8, marginTop:10 }}>
-                  {[
-                    ['kWh Used', row.units_consumed ?? '—'],
-                    ['Elec Bill', fmt(row.electricity_bill)],
-                    ['Rent', fmt(row.rent)],
-                    ['Maintenance', fmt(row.maintenance)],
-                    ['Gross Bill', fmt(row.gross_bill)],
-                    ['Arrears B/F', fmt(row.arrears_bf)],
-                  ].map(([l, v]) => (
-                    <div key={l}>
-                      <div className="list-card-label">{l}</div>
-                      <div className="list-card-value">{v}</div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Totals */}
-                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:8, marginTop:10, padding:'10px', background:'var(--bg3)', borderRadius:'var(--radius-xs)' }}>
-                  <div>
-                    <div className="list-card-label">Total Due</div>
-                    <div style={{ fontWeight:700, color:'var(--accent)', fontSize:14 }}>{fmt(row.total_due)}</div>
-                  </div>
-                  <div>
-                    <div className="list-card-label">Paid</div>
-                    <div style={{ fontWeight:700, color:'var(--green)', fontSize:14 }}>{fmt(row.paid)}</div>
-                  </div>
-                  <div>
-                    <div className="list-card-label">Balance</div>
-                    <div style={{ fontWeight:700, color:row.balance>0?'var(--red)':'var(--green)', fontSize:14 }}>{fmt(row.balance)}</div>
-                  </div>
-                </div>
-
-                {/* Action buttons */}
-                <button className="btn btn-secondary btn-sm" style={{ width:'100%', justifyContent:'center', marginTop:10 }}
-                  onClick={() => { setArrearsModal(row); setArrearsVal(row.arrears_bf||''); setArrearsMsg('') }}>
-                  Edit Arrears B/F
-                </button>
+                <LedgerStatus status={row.status} />
               </div>
-            ))}
-          </div>
-
-          {/* ── DESKTOP TABLE ── */}
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Unit</th>
-                  <th>Tenant</th>
-                  <th>Opening ✏️</th>
-                  <th>Closing ✏️</th>
-                  <th>kWh</th>
-                  <th>Elec</th>
-                  <th>Rent</th>
-                  <th>Maint.</th>
-                  <th>Gross</th>
-                  <th>Arrears B/F</th>
-                  <th>Total Due</th>
-                  <th>Paid</th>
-                  <th>Balance</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map(row => (
-                  <tr key={row.id}>
-                    <td style={{ fontWeight:600, color:'var(--text)' }}>{row.units?.unit_number}</td>
-                    <td>
-                      <div>{row.allottees?.full_name || <span style={{ color:'var(--text3)' }}>Vacant</span>}</div>
-                      <div style={{ fontSize:11, color:'var(--text3)' }}>{row.units?.properties?.name}</div>
-                    </td>
-                    {/* Opening — inline editable */}
-                    <td>
-                      <div
-                        onClick={() => { setOpenModal(row); setOpenVal(row.opening_reading||''); setOpenMsg('') }}
-                        style={{
-                          cursor:'pointer', padding:'5px 8px', borderRadius:6,
-                          background:'var(--bg3)', border:'1px dashed var(--border2)',
-                          fontSize:12, fontFamily:'monospace', display:'inline-block',
-                          minWidth:60, transition:'var(--transition)',
-                        }}
-                        title="Click to edit opening reading"
-                      >
-                        {row.opening_reading ?? '—'}
-                      </div>
-                    </td>
-                    {/* Closing — inline editable */}
-                    <td>
-                      <ClosingReadingInput
-                        row={row}
-                        saving={savingClose === row.id}
-                        onSave={val => updateClosingReading(row.id, val)}
-                      />
-                    </td>
-                    <td style={{ color:'var(--accent)' }}>{row.units_consumed ?? '—'}</td>
-                    <td>{fmt(row.electricity_bill)}</td>
-                    <td>{fmt(row.rent)}</td>
-                    <td>{fmt(row.maintenance)}</td>
-                    <td style={{ fontWeight:600 }}>{fmt(row.gross_bill)}</td>
-                    <td style={{ color:row.arrears_bf>0?'var(--red)':'var(--text3)' }}>{fmt(row.arrears_bf)}</td>
-                    <td style={{ fontWeight:700, color:'var(--accent)' }}>{fmt(row.total_due)}</td>
-                    <td style={{ color:'var(--green)' }}>{fmt(row.paid)}</td>
-                    <td style={{ fontWeight:700, color:row.balance>0?'var(--red)':'var(--green)' }}>{fmt(row.balance)}</td>
-                    <td><StatusBadge status={row.status} /></td>
-                    <td>
-                      <button className="btn btn-secondary btn-sm"
-                        onClick={() => { setArrearsModal(row); setArrearsVal(row.arrears_bf||''); setArrearsMsg('') }}>
-                        Arrears
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+              <dl className="ledger-bill-totals">
+                <div><dt>Total due</dt><dd>{fmt(row.total_due)}</dd></div>
+                <div><dt>Paid</dt><dd>{fmt(row.paid)}</dd></div>
+                <div><dt>Balance</dt><dd>{fmt(row.balance)}</dd></div>
+              </dl>
+              <button type="button" className="btn btn-secondary ledger-view-bill" onClick={() => setStatement(row)}>
+                View bill <WorkspaceIcon name="arrow" size={16} />
+              </button>
+              <details className="ledger-operations">
+                <summary>Meter readings and arrears</summary>
+                <div>
+                  <button className="btn btn-secondary btn-sm"
+                    onClick={() => { setOpenModal(row); setOpenVal(row.opening_reading ?? ''); setOpenMsg('') }}>
+                    Opening reading: {row.opening_reading ?? '—'}
+                  </button>
+                  <ClosingReadingInput row={row} saving={savingClose === row.id} onSave={val => updateClosingReading(row.id, val)} />
+                  <span>{row.units_consumed ?? '—'} kWh used</span>
+                  <button className="btn btn-secondary btn-sm"
+                    onClick={() => { setArrearsModal(row); setArrearsVal(row.arrears_bf ?? ''); setArrearsMsg('') }}>
+                    Edit opening arrears
+                  </button>
+                </div>
+              </details>
+            </article>
+          ))}
+        </section>
       )}
+      {statement && <LedgerStatement row={statement} onClose={() => setStatement(null)} />}
 
-      {/* ── OPENING READING MODAL ── */}
       {openModal && (
         <Modal
           title={`Opening Reading — Unit ${openModal.units?.unit_number}`}
           onClose={() => setOpenModal(null)}
         >
           <p style={{ color:'var(--text2)', fontSize:13, marginBottom:16 }}>
-            Set the meter reading at the <strong>start of {format(new Date(billingMonth),'MMMM yyyy')}</strong>.
+            Set the meter reading at the <strong>start of {format(parseISO(billingMonth),'MMMM yyyy')}</strong>.
             This is the reading from which consumption will be calculated.
           </p>
           <div style={{ background:'var(--bg3)', borderRadius:'var(--radius-sm)', padding:'12px 14px', marginBottom:16 }}>
@@ -381,7 +277,7 @@ export default function Ledger() {
           onClose={() => setArrearsModal(null)}
         >
           <p style={{ color:'var(--text2)', fontSize:13, marginBottom:16 }}>
-            Set arrears brought forward into <strong>{format(new Date(billingMonth),'MMMM yyyy')}</strong>.
+            Set arrears brought forward into <strong>{format(parseISO(billingMonth),'MMMM yyyy')}</strong>.
             Use this for the first month to enter dues owed before you started using this app.
           </p>
           <div style={{ background:'var(--bg3)', borderRadius:'var(--radius-sm)', padding:'12px 14px', marginBottom:16 }}>
@@ -414,7 +310,7 @@ export default function Ledger() {
           </div>
         </Modal>
       )}
-    </div>
+    </>
   )
 }
 
@@ -424,7 +320,7 @@ function ClosingReadingInput({ row, saving, onSave }) {
 
   function handleBlur() {
     setEditing(false)
-    if (val !== '' && parseFloat(val) !== row.closing_reading) onSave(val)
+    if (val !== '' && (row.closing_reading == null || parseFloat(val) !== Number(row.closing_reading))) onSave(val)
   }
 
   if (saving) return <span style={{ color:'var(--text3)', fontSize:12 }}>saving…</span>
@@ -436,7 +332,8 @@ function ClosingReadingInput({ row, saving, onSave }) {
       value={val}
       onChange={e => setVal(e.target.value)}
       onBlur={handleBlur}
-      onKeyDown={e => e.key === 'Enter' && handleBlur()}
+      onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
+      aria-label="Closing reading"
       autoFocus
       style={{
         width:90, padding:'5px 8px', fontSize:13,
@@ -444,18 +341,8 @@ function ClosingReadingInput({ row, saving, onSave }) {
       }}
     />
   ) : (
-    <div
-      onClick={() => setEditing(true)}
-      style={{
-        cursor:'pointer', padding:'5px 8px', borderRadius:6,
-        background:'var(--yellow-bg)',
-        color: row.closing_reading != null ? 'var(--text)' : 'var(--yellow)',
-        border:'1px dashed var(--yellow-border)',
-        fontSize:12, fontFamily:'monospace',
-        minWidth:72, display:'inline-block',
-      }}
-    >
-      {row.closing_reading ?? 'enter'}
-    </div>
+    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditing(true)}>
+      Closing reading: {row.closing_reading ?? '—'}
+    </button>
   )
 }

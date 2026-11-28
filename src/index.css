@@ -434,3 +434,67 @@ tbody tr:hover td, tbody tr:focus-within td { background: var(--bg3); }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Monthly and allottee ledgers */
+.ledger-switch {
+  display: flex; gap: 4px; padding: 4px; margin-bottom: 20px;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 12px;
+}
+.ledger-switch button {
+  flex: 1; padding: 8px 12px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--text2); font-weight: 700; cursor: pointer;
+}
+.ledger-switch button[aria-pressed="true"] { background: var(--bg2); color: var(--accent2); box-shadow: var(--shadow-sm); }
+.ledger-month-heading { display: flex; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.ledger-filter { align-items: flex-end; }
+.ledger-filter label { flex: 1 1 140px; min-width: 0; }
+.ledger-month-totals {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px; overflow: hidden; margin-bottom: 18px;
+  background: var(--border); border: 1px solid var(--border); border-radius: 12px;
+}
+.ledger-month-totals > div { background: var(--bg2); padding: 10px 12px; }
+.ledger-month-totals dt, .ledger-bill-totals dt { color: var(--text2); font-size: .86rem; }
+.ledger-month-totals dd, .ledger-bill-totals dd { font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ledger-month-totals > div:last-child { background: #e1f2eb; }
+.ledger-bills { display: grid; gap: 12px; }
+.ledger-bill { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 15px; }
+.ledger-bill-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.ledger-bill-header h3 { font-size: 1.12rem; overflow-wrap: anywhere; }
+.ledger-bill-header p, .ledger-muted { color: var(--text2); font-size: .88rem; overflow-wrap: anywhere; }
+.ledger-bill-totals {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px;
+  border-radius: 10px; background: var(--bg3); padding: 9px;
+}
+.ledger-bill-totals div:last-child dd { color: #145146; }
+.ledger-view-bill { justify-content: space-between; margin-top: auto; }
+.ledger-operations { border-top: 1px solid var(--border); padding-top: 9px; }
+.ledger-operations summary { cursor: pointer; color: var(--text2); min-height: 30px; }
+.ledger-operations > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ledger-statement header { margin-bottom: 12px; }
+.ledger-statement header p { font-weight: 800; font-size: 1.3rem; }
+.ledger-statement header small { color: var(--text2); }
+.ledger-statement-balance {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  padding: 14px; border-radius: 12px; color: white; background: #19463f;
+}
+.ledger-statement-balance strong { display: block; font-size: clamp(1.75rem, 8vw, 2.6rem); line-height: 1.15; overflow-wrap: anywhere; }
+.ledger-lines { margin-top: 9px; }
+.ledger-lines > div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding: 8px 0; }
+.ledger-lines dt { color: var(--text2); }
+.ledger-lines dd { font-weight: 750; text-align: right; }
+.ledger-account-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ledger-account-heading label { display: inline-flex; align-items: center; gap: 6px; color: var(--text2); }
+.allottee-history { display: grid; gap: 14px; align-items: start; }
+.allottee-history-panel { min-width: 0; }
+.allottee-history-panel h3 { margin-bottom: 6px; }
+.allottee-entries { list-style: none; margin: 10px 0; }
+.allottee-entries li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.allottee-entry-value { display: grid; justify-items: end; gap: 4px; flex: none; }
+
+@media (min-width: 769px) {
+  .ledger-switch { width: max-content; }
+  .ledger-month-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ledger-bills { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+  .allottee-history { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
