@@ -207,7 +207,7 @@ function AllotteeHistory({ allottee }) {
       const leftMonth = left.row.billing_month?.slice(0, 7) ?? ''
       const rightMonth = right.row.billing_month?.slice(0, 7) ?? ''
       if (leftMonth !== rightMonth) return rightMonth.localeCompare(leftMonth)
-      if (left.type !== right.type) return left.type === 'invoice' ? -1 : 1
+      if (left.type !== right.type) return left.type === 'payment' ? -1 : 1
       return (right.date || '').localeCompare(left.date || '')
     })
   const cards = [
