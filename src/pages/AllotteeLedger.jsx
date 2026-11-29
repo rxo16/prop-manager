@@ -161,15 +161,6 @@ async function loadTransactions(allotteeId, invoices, signal) {
   return []
 }
 
-function totalAmount(transactions) {
-  let paise = 0
-  for (const { amount } of transactions) {
-    if (amount == null || amount === '' || !Number.isFinite(Number(amount))) return null
-    paise += Math.round(Number(amount) * 100)
-  }
-  return paise / 100
-}
-
 function AllotteeHistory({ allottee }) {
   const [history, setHistory] = useState({ loading: true, invoices: [], payments: [] })
   const [attempt, setAttempt] = useState(0)
@@ -213,15 +204,18 @@ function AllotteeHistory({ allottee }) {
   const latestMonth = history.invoices?.find(row => row.billing_month)?.billing_month
   const latestBills = latestMonth ? history.invoices.filter(row => row.billing_month === latestMonth) : []
   const monthLabel = latestMonth ? format(parseISO(latestMonth), 'MMMM yyyy') : null
-  const outstanding = latestBills.length === 1 ? latestBills[0].balance : null
-  const outstandingDetail = latestBills.length > 1
-    ? `Multiple bills for ${monthLabel}. Open each bill to see its recorded balance.`
-    : monthLabel ? `From the ${monthLabel} bill, including any carried arrears.` : 'No bill balance available.'
+  const latestBill = latestBills.length === 1 ? latestBills[0] : null
+  const unavailableDetail = latestBills.length > 1
+    ? 'Multiple bills in this month. Open each bill to see its amounts.'
+    : 'No bill available.'
   const cards = [
-    { label: 'Recorded outstanding', icon: 'arrears', tone: 'amber', value: outstanding, detail: outstandingDetail },
-    { label: 'Charges billed', icon: 'ledger', tone: 'blue', value: history.invoices && totalAmount(invoices), detail: 'Gross charges across recorded months, excluding carried arrears.' },
-    { label: 'Payments received', icon: 'payment', tone: 'green', value: history.payments && totalAmount(payments), detail: 'Receipts across all recorded dates.' },
+    { label: 'Total due', icon: 'ledger', tone: 'blue', value: latestBill?.total_due, detail: 'Includes any carried arrears.' },
+    { label: 'Paid against bill', icon: 'payment', tone: 'green', value: latestBill?.paid },
+    { label: 'Recorded outstanding', icon: 'arrears', tone: 'amber', value: latestBill?.balance },
   ]
+  const amounts = latestBill ? [latestBill.total_due, latestBill.paid, latestBill.balance] : []
+  const hasMismatch = amounts.length === 3 && amounts.every(value => value != null && Number.isFinite(Number(value))) &&
+    Math.round(Number(amounts[0]) * 100) - Math.round(Number(amounts[1]) * 100) !== Math.round(Number(amounts[2]) * 100)
   const hasError = !history.invoices || !history.payments
 
   return (
@@ -236,7 +230,9 @@ function AllotteeHistory({ allottee }) {
 
       {history.loading ? <LoadingIndicator /> : (
         <>
-          <LedgerSummary cards={cards} />
+          <h3 className="allottee-bill-summary-heading">{monthLabel ? `${monthLabel} bill summary` : 'Latest bill summary'}</h3>
+          {latestBill ? <LedgerSummary cards={cards} /> : <p className="ledger-muted">{unavailableDetail}</p>}
+          {hasMismatch && <Alert variant="info">The recorded balance differs from Total due minus Paid against bill. Check the bill and payment history before collecting.</Alert>}
           {hasError && (
             <Alert variant="error">
               Couldn’t load all of this allottee’s transactions.{' '}

@@ -516,6 +516,7 @@ tbody tr:hover td, tbody tr:focus-within td { background: var(--bg3); }
 .ledger-statement-balance + .ledger-muted { margin-top: 10px; }
 .allottee-dashboard-heading { display: flex; align-items: center; gap: 12px; margin: 24px 0 16px; }
 .allottee-dashboard-heading h2 { font-size: clamp(1.35rem, 4vw, 1.8rem); overflow-wrap: anywhere; }
+.allottee-bill-summary-heading { margin-bottom: 10px; }
 .allottee-dashboard-heading p { color: var(--text2); }
 .allottee-transactions-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
 .allottee-transactions-heading h3 { font-size: 1.2rem; }
