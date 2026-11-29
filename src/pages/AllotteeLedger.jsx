@@ -210,10 +210,17 @@ function AllotteeHistory({ allottee }) {
       if (left.type !== right.type) return left.type === 'payment' ? -1 : 1
       return (right.date || '').localeCompare(left.date || '')
     })
+  const latestMonth = history.invoices?.find(row => row.billing_month)?.billing_month
+  const latestBills = latestMonth ? history.invoices.filter(row => row.billing_month === latestMonth) : []
+  const monthLabel = latestMonth ? format(parseISO(latestMonth), 'MMMM yyyy') : null
+  const outstanding = latestBills.length === 1 ? latestBills[0].balance : null
+  const outstandingDetail = latestBills.length > 1
+    ? `Multiple bills for ${monthLabel}. Open each bill to see its recorded balance.`
+    : monthLabel ? `From the ${monthLabel} bill, including any carried arrears.` : 'No bill balance available.'
   const cards = [
-    { label: 'Invoice total', icon: 'ledger', tone: 'blue', value: history.invoices && totalAmount(invoices), detail: 'Gross charges across all recorded months.' },
+    { label: 'Recorded outstanding', icon: 'arrears', tone: 'amber', value: outstanding, detail: outstandingDetail },
+    { label: 'Charges billed', icon: 'ledger', tone: 'blue', value: history.invoices && totalAmount(invoices), detail: 'Gross charges across recorded months, excluding carried arrears.' },
     { label: 'Payments received', icon: 'payment', tone: 'green', value: history.payments && totalAmount(payments), detail: 'Receipts across all recorded dates.' },
-    { label: 'Overdue balance', icon: 'arrears', tone: 'amber', value: null, detail: 'Requires invoice due dates and verified payment allocations.' },
   ]
   const hasError = !history.invoices || !history.payments
 
