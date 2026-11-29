@@ -1,4 +1,4 @@
-import { BillBreakdown } from '../components/LedgerStatement'
+import { BillBreakdown, LedgerStatus } from '../components/LedgerStatement'
 import { Link } from 'react-router-dom'
 import { PageHeader, WorkspaceIcon } from '../components/Workspace'
 import { Alert, LoadingIndicator } from '../components/Feedback'
@@ -318,7 +318,7 @@ export function MyBill() {
                 <h2>Amount due</h2>
                 <strong>{fmt(row.balance)}</strong>
               </div>
-              {row.status && <span className={`badge ${row.status === 'Paid' ? 'badge-green' : row.status === 'Partial' ? 'badge-yellow' : 'badge-red'}`}>{row.status}</span>}
+              {row.status && <LedgerStatus status={row.status} />}
             </header>
             <div className="bill-detail">
               <h3>Bill breakdown</h3>

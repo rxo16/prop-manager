@@ -496,17 +496,21 @@ tbody tr:hover td, tbody tr:focus-within td { background: var(--bg3); }
 }
 .ledger-statement-balance strong { display: block; font-size: clamp(1.75rem, 8vw, 2.6rem); line-height: 1.15; overflow-wrap: anywhere; }
 .ledger-lines { margin-top: 9px; }
-.ledger-lines > div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding: 8px 0; }
+.ledger-lines > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); align-items: baseline; gap: 0 12px; border-bottom: 1px solid var(--border); padding: 9px 10px; }
 .ledger-lines dt { color: var(--text2); }
-.ledger-lines dd { font-weight: 750; text-align: right; }
-.ledger-lines .ledger-line-total { background: var(--bg3); }
+.ledger-line-amount, .bill-meter dl dd { font-weight: 750; text-align: right; font-variant-numeric: tabular-nums; }
+.ledger-line-amount { overflow-wrap: anywhere; }
+.ledger-lines .ledger-line-total { background: #f0f1f3; }
 .ledger-line-total dt { color: var(--text); font-weight: 750; }
-.ledger-lines > div > dd { flex: none; }
-.bill-meter { margin-top: 4px; font-size: .86rem; }
-.bill-meter summary { padding-block: 6px; cursor: pointer; color: var(--accent2); }
-.bill-meter details dl { display: grid; gap: 5px; padding: 6px 8px; background: var(--bg3); }
-.bill-meter details dl > div { display: flex; gap: 4px 10px; justify-content: space-between; flex-wrap: wrap; }
-.bill-meter details dd { white-space: nowrap; }
+.bill-meter-usage { display: block; margin-top: 2px; font-size: .86rem; }
+.bill-meter { grid-column: 1 / -1; font-size: .86rem; }
+.bill-meter summary { display: flex; justify-content: space-between; align-items: center; min-height: 44px; cursor: pointer; color: var(--accent2); font-weight: 650; }
+.bill-meter summary::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-right: 3px; }
+.bill-meter details[open] summary::after { transform: rotate(225deg); }
+.bill-meter details:not([open]) .bill-meter-hide, .bill-meter details[open] .bill-meter-show { display: none; }
+.bill-meter dl { padding-top: 3px; border-top: 1px solid var(--border); }
+.bill-meter dl > div { display: flex; gap: 4px 10px; justify-content: space-between; flex-wrap: wrap; padding-block: 4px; }
+.bill-meter dl dd { white-space: nowrap; }
 .ledger-statement-balance + .ledger-muted { margin-top: 10px; }
 .allottee-dashboard-heading { display: flex; align-items: center; gap: 12px; margin: 24px 0 16px; }
 .allottee-dashboard-heading h2 { font-size: clamp(1.35rem, 4vw, 1.8rem); overflow-wrap: anywhere; }

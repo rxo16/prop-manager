@@ -9,27 +9,29 @@ export function ledgerMoney(value) {
 
 export function LedgerStatus({ status }) {
   const styles = { Paid: 'badge-green', Partial: 'badge-yellow', Unpaid: 'badge-red' }
-  return <span className={`badge ${styles[status] || 'badge-blue'}`}>{status || 'Unpaid'}</span>
+  return <span className={`badge ${styles[status] || 'badge-blue'}`}>{status === 'Partial' ? 'Part paid' : status || 'Unpaid'}</span>
 }
 
-function MeterReadings({ closing, opening, consumption }) {
-  if (closing == null && opening == null && consumption == null) return null
+function formatReading(value) {
+  return value == null ? '—' : `${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 6 })} kWh`
+}
 
-  const formatReading = value => value == null ? '—' : `${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 6 })} kWh`
+function MeterReadings({ closing, opening }) {
+  if (closing == null && opening == null) return null
 
   return (
-    <div className="bill-meter">
-      {consumption != null && <span>{formatReading(consumption)} used</span>}
-      {(closing != null || opening != null) && (
-        <details>
-          <summary>Show meter readings</summary>
-          <dl>
-            <div><dt>Closing reading</dt><dd>{formatReading(closing)}</dd></div>
-            <div><dt>Opening reading</dt><dd>{formatReading(opening)}</dd></div>
-          </dl>
-        </details>
-      )}
-    </div>
+    <dd className="bill-meter">
+      <details>
+        <summary>
+          <span className="bill-meter-show">Show meter readings</span>
+          <span className="bill-meter-hide">Hide meter readings</span>
+        </summary>
+        <dl>
+          <div><dt>Closing reading</dt><dd>{formatReading(closing)}</dd></div>
+          <div><dt>Opening reading</dt><dd>{formatReading(opening)}</dd></div>
+        </dl>
+      </details>
+    </dd>
   )
 }
 
@@ -51,15 +53,21 @@ export function BillBreakdown({ row }) {
 
   return (
     <dl className="ledger-lines">
-      {lines.map(([label, value]) => (
-        <div key={label} className={label === 'Total Due' ? 'ledger-line-total' : undefined}>
-          <dt>
-            {label}
-            {label === 'Electricity' && <MeterReadings closing={row.closing_reading} opening={row.opening_reading} consumption={row.units_consumed} />}
-          </dt>
-          <dd>{ledgerMoney(value)}</dd>
-        </div>
-      ))}
+      {lines.map(([label, value]) => {
+        const electricity = label === 'Electricity'
+        return (
+          <div key={label} className={label === 'Total Due' ? 'ledger-line-total' : undefined}>
+            <dt>
+              {label}
+              {electricity && row.units_consumed != null && (
+                <span className="bill-meter-usage">{formatReading(row.units_consumed)} used</span>
+              )}
+            </dt>
+            <dd className="ledger-line-amount">{ledgerMoney(value)}</dd>
+            {electricity && <MeterReadings closing={row.closing_reading} opening={row.opening_reading} />}
+          </div>
+        )
+      })}
     </dl>
   )
 }
