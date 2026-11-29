@@ -12,31 +12,55 @@ export function LedgerStatus({ status }) {
   return <span className={`badge ${styles[status] || 'badge-blue'}`}>{status || 'Unpaid'}</span>
 }
 
+function MeterReadings({ closing, opening, consumption }) {
+  if (closing == null && opening == null && consumption == null) return null
+
+  const formatReading = value => value == null ? '—' : `${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 6 })} kWh`
+
+  return (
+    <div className="bill-meter">
+      {consumption != null && <span>{formatReading(consumption)} used</span>}
+      {(closing != null || opening != null) && (
+        <details>
+          <summary>Show meter readings</summary>
+          <dl>
+            <div><dt>Closing reading</dt><dd>{formatReading(closing)}</dd></div>
+            <div><dt>Opening reading</dt><dd>{formatReading(opening)}</dd></div>
+          </dl>
+        </details>
+      )}
+    </div>
+  )
+}
+
+function hasCharge(value) {
+  return value != null && Number.isFinite(Number(value)) && Number(value) !== 0
+}
+
 export function BillBreakdown({ row }) {
   const lines = [
     ['Rent', row.rent],
     ['Electricity', row.electricity_bill],
-    ['Maintenance', row.maintenance],
-    ['Sanitation', null],
-    ['Current month total', row.gross_bill],
-    ['Last Month Balance', row.arrears_bf],
-    ['Total due', row.total_due],
+    ...(hasCharge(row.maintenance) ? [['Maintenance', row.maintenance]] : []),
+    ...(hasCharge(row.sanitation_charge) ? [['Sanitation', row.sanitation_charge]] : []),
+    ['This Month Total', row.gross_bill],
+    ['Arrears', row.arrears_bf],
+    ['Total Due', row.total_due],
     ['Paid', row.paid],
   ]
 
   return (
-    <>
-      <dl className="ledger-lines">
-        {lines.map(([label, value]) => (
-          <div key={label} className={label === 'Total due' ? 'ledger-line-total' : undefined}>
-            <dt>{label}</dt><dd>{label === 'Sanitation' ? 'Unavailable' : ledgerMoney(value)}</dd>
-          </div>
-        ))}
-      </dl>
-      {row.arrears_bf != null && Number(row.arrears_bf) !== 0 && (
-        <p className="ledger-muted ledger-carry-note">Last Month Balance may include arrears carried forward from earlier months.</p>
-      )}
-    </>
+    <dl className="ledger-lines">
+      {lines.map(([label, value]) => (
+        <div key={label} className={label === 'Total Due' ? 'ledger-line-total' : undefined}>
+          <dt>
+            {label}
+            {label === 'Electricity' && <MeterReadings closing={row.closing_reading} opening={row.opening_reading} consumption={row.units_consumed} />}
+          </dt>
+          <dd>{ledgerMoney(value)}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

@@ -270,7 +270,7 @@ export function MyBill() {
         if (latest.length) {
           const { data, error } = await supabase
             .from('monthly_ledger')
-            .select('id,billing_month,balance,status,gross_bill,paid,electricity_bill,rent,maintenance,arrears_bf,total_due,units(unit_number)')
+            .select('id,billing_month,balance,status,gross_bill,paid,electricity_bill,opening_reading,closing_reading,units_consumed,rent,maintenance,arrears_bf,total_due,units(unit_number)')
             .eq('billing_month', latest[0].billing_month)
             .not('allottee_id', 'is', null)
             .gt('balance', 0)

@@ -499,9 +499,14 @@ tbody tr:hover td, tbody tr:focus-within td { background: var(--bg3); }
 .ledger-lines > div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding: 8px 0; }
 .ledger-lines dt { color: var(--text2); }
 .ledger-lines dd { font-weight: 750; text-align: right; }
-.ledger-lines .ledger-line-total { padding-inline: 10px; background: var(--bg3); border-radius: 8px; }
+.ledger-lines .ledger-line-total { background: var(--bg3); }
 .ledger-line-total dt { color: var(--text); font-weight: 750; }
-.ledger-carry-note { margin-top: 10px; }
+.ledger-lines > div > dd { flex: none; }
+.bill-meter { margin-top: 4px; font-size: .86rem; }
+.bill-meter summary { padding-block: 6px; cursor: pointer; color: var(--accent2); }
+.bill-meter details dl { display: grid; gap: 5px; padding: 6px 8px; background: var(--bg3); }
+.bill-meter details dl > div { display: flex; gap: 4px 10px; justify-content: space-between; flex-wrap: wrap; }
+.bill-meter details dd { white-space: nowrap; }
 .ledger-statement-balance + .ledger-muted { margin-top: 10px; }
 .allottee-dashboard-heading { display: flex; align-items: center; gap: 12px; margin: 24px 0 16px; }
 .allottee-dashboard-heading h2 { font-size: clamp(1.35rem, 4vw, 1.8rem); overflow-wrap: anywhere; }
