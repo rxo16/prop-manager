@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { format, parseISO } from 'date-fns'
 import { Alert, LoadingIndicator } from '../components/Feedback'
 import { ledgerMoney, LedgerStatement } from '../components/LedgerStatement'
+import LedgerSummary from '../components/LedgerSummary'
 import { WorkspaceIcon } from '../components/Workspace'
 import { supabase } from '../lib/supabase'
 
@@ -9,7 +10,6 @@ const pageSize = 30
 
 export default function AllotteeLedger() {
   const [directory, setDirectory] = useState({ items: [], loading: true, error: false })
-  const [search, setSearch] = useState('')
   const [allotteeId, setAllotteeId] = useState('')
   const [attempt, setAttempt] = useState(0)
 
@@ -21,7 +21,7 @@ export default function AllotteeLedger() {
         let offset = 0
         while (!controller.signal.aborted) {
           const { data, error } = await supabase.from('allottees')
-            .select('id,full_name,move_in_date,units(unit_number,properties(name))')
+            .select('id,full_name,units(unit_number,properties(name))')
             .order('full_name').order('id')
             .range(offset, offset + 199)
             .abortSignal(controller.signal)
@@ -42,9 +42,6 @@ export default function AllotteeLedger() {
   }, [attempt])
 
   const selected = directory.items.find(item => String(item.id) === allotteeId)
-  const filter = search.trim().toLowerCase()
-  const matches = directory.items.filter(item => item === selected || item.full_name?.toLowerCase().includes(filter))
-
   if (directory.loading) return <LoadingIndicator />
   if (directory.error) {
     return (
@@ -60,29 +57,91 @@ export default function AllotteeLedger() {
 
   return (
     <>
-      <div className="workspace-toolbar ledger-filter">
-        <label>
-          Find an allottee
-          <input className="form-input" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by name" />
-        </label>
-        <label>
-          Allottee
-          <select className="form-input form-select" aria-label="Allottee" value={allotteeId} onChange={event => setAllotteeId(event.target.value)}>
-            <option value="">{matches.length ? 'Select an allottee' : 'No matching allottees'}</option>
-            {matches.map(item => (
-              <option key={item.id} value={item.id}>
-                {[
-                  item.full_name, item.units?.properties?.name,
-                  item.units?.unit_number != null && `Unit ${item.units.unit_number}`,
-                  item.move_in_date,
-                ].filter(Boolean).join(' · ')}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <CustomerPicker customers={directory.items} onSelect={id => setAllotteeId(id == null ? '' : String(id))} />
       {selected && <AllotteeHistory key={allotteeId} allottee={selected} />}
     </>
+  )
+}
+
+function customerLabel(customer) {
+  const unit = customer.units?.unit_number
+  return unit == null ? customer.full_name : `${customer.full_name} · Unit ${unit}`
+}
+
+function CustomerPicker({ customers, onSelect }) {
+  const id = useId()
+  const [text, setText] = useState('')
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
+  const matches = customers.filter(customer => {
+    const label = customerLabel(customer).toLowerCase()
+    return text.trim().toLowerCase().split(/[\s·]+/).every(term => label.includes(term))
+  })
+  const optionId = index => `${id}-option-${index}`
+
+  function select(customer) {
+    setText(customerLabel(customer))
+    setOpen(false)
+    setActive(-1)
+    onSelect(customer.id)
+  }
+
+  function handleKey(event) {
+    if (event.key === 'Escape' && open) {
+      event.preventDefault()
+      setOpen(false)
+      setActive(-1)
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      setOpen(true)
+      if (matches.length) {
+        const next = event.key === 'ArrowDown'
+          ? Math.min(active + 1, matches.length - 1)
+          : active < 0 ? matches.length - 1 : Math.max(active - 1, 0)
+        setActive(next)
+      }
+    } else if (event.key === 'Enter' && open && matches[active]) {
+      event.preventDefault()
+      select(matches[active])
+    }
+  }
+
+  useEffect(() => {
+    if (open && active >= 0) {
+      document.getElementById(`${id}-option-${active}`)?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [active, id, open])
+
+  return (
+    <div className="workspace-toolbar customer-picker-toolbar">
+      <div className="customer-picker">
+        <label htmlFor={id}>Customer</label>
+        <input id={id} className="form-input" role="combobox" aria-autocomplete="list"
+          aria-expanded={open} aria-controls={`${id}-results`}
+          aria-activedescendant={open && matches[active] ? optionId(active) : undefined}
+          autoComplete="off" placeholder="Search name or unit number" value={text}
+          onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
+          onBlur={() => { setOpen(false); setActive(-1) }}
+          onChange={event => {
+            setText(event.target.value)
+            onSelect(null)
+            setOpen(true)
+            setActive(-1)
+          }}
+          onKeyDown={handleKey} />
+        <div className="customer-picker-menu" hidden={!open}>
+          <ul id={`${id}-results`} role="listbox" aria-label="Matching customers">
+            {open && matches.map((customer, index) => (
+              <li key={customer.id} id={optionId(index)} role="option" aria-selected={index === active}
+                onMouseDown={event => event.preventDefault()} onClick={() => select(customer)}>
+                {customerLabel(customer)}
+              </li>
+            ))}
+          </ul>
+          {open && !matches.length && <p role="status">No matching customers.</p>}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -146,9 +205,9 @@ function AllotteeHistory({ allottee }) {
     .filter(entry => type === 'all' || type === entry.type)
     .sort((left, right) => (right.date || '').localeCompare(left.date || ''))
   const cards = [
-    { label: 'Invoice total', icon: 'ledger', value: history.invoices && totalAmount(invoices), detail: 'Gross charges across all recorded months.' },
-    { label: 'Payments received', icon: 'payment', value: history.payments && totalAmount(payments), detail: 'Receipts across all recorded dates.' },
-    { label: 'Overdue balance', icon: 'arrears', value: null, detail: 'Requires invoice due dates and verified payment allocations.' },
+    { label: 'Invoice total', icon: 'ledger', tone: 'blue', value: history.invoices && totalAmount(invoices), detail: 'Gross charges across all recorded months.' },
+    { label: 'Payments received', icon: 'payment', tone: 'green', value: history.payments && totalAmount(payments), detail: 'Receipts across all recorded dates.' },
+    { label: 'Overdue balance', icon: 'arrears', tone: 'amber', value: null, detail: 'Requires invoice due dates and verified payment allocations.' },
   ]
   const hasError = !history.invoices || !history.payments
 
@@ -164,15 +223,7 @@ function AllotteeHistory({ allottee }) {
 
       {history.loading ? <LoadingIndicator /> : (
         <>
-          <dl className="allottee-summary">
-            {cards.map(card => (
-              <div className="card allottee-summary-card" key={card.label}>
-                <dt><WorkspaceIcon name={card.icon} size={18} />{card.label}</dt>
-                <dd>{card.value == null ? <span className="allottee-unavailable">Unavailable</span> : ledgerMoney(card.value)}</dd>
-                <dd className="allottee-summary-detail">{card.detail}</dd>
-              </div>
-            ))}
-          </dl>
+          <LedgerSummary cards={cards} />
           {hasError && (
             <Alert variant="error">
               Couldn’t load all of this allottee’s transactions.{' '}

@@ -448,15 +448,36 @@ tbody tr:hover td, tbody tr:focus-within td { background: var(--bg3); }
 .ledger-month-heading { display: flex; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .ledger-filter { align-items: flex-end; }
 .ledger-filter label { flex: 1 1 140px; min-width: 0; }
-.ledger-month-totals {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px; overflow: hidden; margin-bottom: 18px;
-  background: var(--border); border: 1px solid var(--border); border-radius: 12px;
+.ledger-summary {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr));
+  gap: 12px; margin-bottom: 24px;
 }
-.ledger-month-totals > div { background: var(--bg2); padding: 10px 12px; }
-.ledger-month-totals dt, .ledger-bill-totals dt { color: var(--text2); font-size: .86rem; }
-.ledger-month-totals dd, .ledger-bill-totals dd { font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.ledger-month-totals > div:last-child { background: #e1f2eb; }
+.ledger-summary-card { min-width: 0; padding: 15px; }
+.ledger-summary-card dt { display: flex; align-items: center; gap: 8px; color: var(--text2); font-weight: 700; }
+.ledger-summary-icon {
+  display: grid; place-items: center; width: 34px; height: 34px; flex: none;
+  border-radius: 10px; background: var(--accent-light); color: var(--accent2);
+}
+.ledger-summary-green .ledger-summary-icon { background: var(--green-bg); color: var(--green); }
+.ledger-summary-violet .ledger-summary-icon { background: #f3ecff; color: #5d458c; }
+.ledger-summary-amber { border-color: var(--yellow-border); }
+.ledger-summary-amber .ledger-summary-icon { background: var(--yellow-bg); color: var(--yellow); }
+.ledger-summary-value { margin-top: 8px; font-size: clamp(1.28rem, 3vw, 1.85rem); font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ledger-summary-detail { font-size: .86rem; color: var(--text2); }
+.ledger-summary-unavailable { font-size: 1.05rem; color: var(--text2); }
+.ledger-bill-totals dt { color: var(--text2); font-size: .86rem; }
+.ledger-bill-totals dd { font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.customer-picker { position: relative; width: 100%; max-width: 440px; }
+.customer-picker-toolbar { align-items: stretch; }
+.customer-picker-menu {
+  position: absolute; z-index: 15; top: calc(100% + 5px); inset-inline: 0;
+  max-height: min(320px, 43vh); overflow-y: auto; padding: 4px;
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow-lg);
+}
+.customer-picker-menu ul { list-style: none; }
+.customer-picker-menu li, .customer-picker-menu p { padding: 10px; overflow-wrap: anywhere; }
+.customer-picker-menu li { border-radius: 6px; cursor: pointer; }
+.customer-picker-menu li:hover, .customer-picker-menu li[aria-selected="true"] { background: var(--accent-light); color: var(--accent2); }
 .ledger-bills { display: grid; gap: 12px; }
 .ledger-bill { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 15px; }
 .ledger-bill-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
@@ -487,14 +508,6 @@ tbody tr:hover td, tbody tr:focus-within td { background: var(--bg3); }
 .allottee-dashboard-heading { display: flex; align-items: center; gap: 12px; margin: 24px 0 16px; }
 .allottee-dashboard-heading h2 { font-size: clamp(1.35rem, 4vw, 1.8rem); overflow-wrap: anywhere; }
 .allottee-dashboard-heading p { color: var(--text2); }
-.allottee-summary { display: grid; gap: 10px; margin-bottom: 24px; }
-.allottee-summary-card { min-width: 0; border-top: 3px solid #316b5c; padding: 14px; }
-.allottee-summary-card:nth-child(2) { border-top-color: var(--accent); }
-.allottee-summary-card:nth-child(3) { border-top-color: #bc792c; }
-.allottee-summary-card dt { display: flex; align-items: center; gap: 8px; color: var(--text2); font-weight: 700; }
-.allottee-summary-card dd { font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 800; overflow-wrap: anywhere; }
-.allottee-summary-card .allottee-summary-detail { font-size: .86rem; font-weight: 400; color: var(--text2); }
-.allottee-unavailable { font-size: 1.12rem; color: var(--text2); }
 .allottee-transactions-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
 .allottee-transactions-heading h3 { font-size: 1.2rem; }
 .allottee-transactions-heading label { color: var(--text2); font-size: .84rem; font-weight: 700; }
@@ -510,7 +523,5 @@ tbody tr:hover td, tbody tr:focus-within td { background: var(--bg3); }
 
 @media (min-width: 769px) {
   .ledger-switch { width: max-content; }
-  .ledger-month-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ledger-bills { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
-  .allottee-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

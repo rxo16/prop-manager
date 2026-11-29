@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase'
 import { billingMonthOptions, previousBillingMonth } from '../lib/billingMonths'
 import { format, parseISO } from 'date-fns'
 import { ledgerMoney as fmt, LedgerStatement, LedgerStatus } from '../components/LedgerStatement'
+import LedgerSummary from '../components/LedgerSummary'
 import AllotteeLedger from './AllotteeLedger'
 
 export default function Ledger() {
@@ -15,8 +16,8 @@ export default function Ledger() {
     <div className="page-content ledger-page">
       <PageHeader title="Ledger" description="Review monthly bills or look up an allottee’s invoices and payments." />
       <div className="ledger-switch" role="group" aria-label="Ledger view">
-        <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}>Monthly ledger</button>
-        <button type="button" aria-pressed={view === 'allottee'} onClick={() => setView('allottee')}>Allottee ledger</button>
+        <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}>Month Wise</button>
+        <button type="button" aria-pressed={view === 'allottee'} onClick={() => setView('allottee')}>Customer Wise</button>
       </div>
       {view === 'month' ? <MonthlyLedger /> : <AllotteeLedger />}
     </div>
@@ -162,14 +163,12 @@ function MonthlyLedger() {
       {readingError && <Alert variant="error">The closing reading could not be saved. Check the reading and try again.</Alert>}
 
       {!loading && !loadError && rows.length > 0 && (
-        <dl className="ledger-month-totals">
-          {[
-            ['Gross billed', totals.gross], ['Total due', totals.due],
-            ['Collected', totals.paid], ['Outstanding', totals.balance],
-          ].map(([label, amount]) => (
-            <div key={label}><dt>{label}</dt><dd>{fmt(amount)}</dd></div>
-          ))}
-        </dl>
+        <LedgerSummary cards={[
+          { label: 'Gross billed', value: totals.gross, icon: 'ledger', tone: 'blue' },
+          { label: 'Total due', value: totals.due, icon: 'ledger', tone: 'violet' },
+          { label: 'Collected', value: totals.paid, icon: 'payment', tone: 'green' },
+          { label: 'Outstanding', value: totals.balance, icon: 'arrears', tone: 'amber' },
+        ]} />
       )}
 
       {loading ? <LoadingIndicator /> : loadError ? (
