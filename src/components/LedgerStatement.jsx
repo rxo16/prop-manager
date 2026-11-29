@@ -12,17 +12,35 @@ export function LedgerStatus({ status }) {
   return <span className={`badge ${styles[status] || 'badge-blue'}`}>{status || 'Unpaid'}</span>
 }
 
-export function LedgerStatement({ row, onClose, historical = false }) {
+export function BillBreakdown({ row }) {
   const lines = [
     ['Rent', row.rent],
-    ['Maintenance', row.maintenance],
     ['Electricity', row.electricity_bill],
-    ['Gross bill', row.gross_bill],
-    ['Opening arrears', row.arrears_bf],
+    ['Maintenance', row.maintenance],
+    ['Sanitation', null],
+    ['Current month total', row.gross_bill],
+    ['Last Month Balance', row.arrears_bf],
     ['Total due', row.total_due],
     ['Paid', row.paid],
   ]
 
+  return (
+    <>
+      <dl className="ledger-lines">
+        {lines.map(([label, value]) => (
+          <div key={label} className={label === 'Total due' ? 'ledger-line-total' : undefined}>
+            <dt>{label}</dt><dd>{label === 'Sanitation' ? 'Unavailable' : ledgerMoney(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      {row.arrears_bf != null && Number(row.arrears_bf) !== 0 && (
+        <p className="ledger-muted ledger-carry-note">Last Month Balance may include arrears carried forward from earlier months.</p>
+      )}
+    </>
+  )
+}
+
+export function LedgerStatement({ row, onClose, historical = false }) {
   return (
     <Modal title="Bill breakdown" onClose={onClose}>
       <section className="ledger-statement">
@@ -39,11 +57,7 @@ export function LedgerStatement({ row, onClose, historical = false }) {
           <LedgerStatus status={row.status} />
         </div>
         {historical && <p className="ledger-muted">This balance can include earlier arrears. Later payments appear in payment history.</p>}
-        <dl className="ledger-lines">
-          {lines.map(([label, value]) => (
-            <div key={label}><dt>{label}</dt><dd>{ledgerMoney(value)}</dd></div>
-          ))}
-        </dl>
+        <BillBreakdown row={row} />
       </section>
     </Modal>
   )

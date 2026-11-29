@@ -1,3 +1,4 @@
+import { BillBreakdown } from '../components/LedgerStatement'
 import { Link } from 'react-router-dom'
 import { PageHeader, WorkspaceIcon } from '../components/Workspace'
 import { Alert, LoadingIndicator } from '../components/Feedback'
@@ -321,15 +322,7 @@ export function MyBill() {
             </header>
             <div className="bill-detail">
               <h3>Bill breakdown</h3>
-              <dl>
-                {[
-                  ['Rent', row.rent], ['Maintenance', row.maintenance],
-                  ['Electricity', row.electricity_bill], ['Opening arrears', row.arrears_bf],
-                  ['Gross bill', row.gross_bill], ['Total due', row.total_due], ['Paid', row.paid],
-                ].map(([label, value]) => (
-                  <div key={label}><dt>{label}</dt><dd>{fmt(value)}</dd></div>
-                ))}
-              </dl>
+              <BillBreakdown row={row} />
             </div>
           </article>
         ))}

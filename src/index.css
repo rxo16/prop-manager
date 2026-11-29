@@ -156,10 +156,6 @@ h3 { font-size: 1rem; }
 .bill-hero h2 { margin-top: 12px; color: #f5fcfa; font-size: 1rem; }
 .bill-hero strong { display: block; font-size: clamp(2.3rem, 6vw, 3.5rem); line-height: 1.18; letter-spacing: -.05em; overflow-wrap: anywhere; }
 .bill-detail { padding: 24px 26px; }
-.bill-detail dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin-top: 10px; }
-.bill-detail dl div { display: flex; gap: 8px; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
-.bill-detail dt { color: var(--text2); }
-.bill-detail dd { font-weight: 750; text-align: right; }
 .tenant-content .empty-state h2 { margin: 12px 0 4px; }
 .tenant-content .empty-state p { margin-bottom: 0; }
 .login-shell { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(280px, 43%) 1fr; }
@@ -395,7 +391,6 @@ tbody tr:hover td, tbody tr:focus-within td { background: var(--bg3); }
   .workspace-toolbar p { margin-left: 0; }
   .dashboard-actions { grid-template-columns: 1fr; gap: 6px; }
   .bill-hero, .bill-detail { padding: 17px; }
-  .bill-detail dl { grid-template-columns: 1fr; }
   .login-shell { display: block; }
   .login-brand-panel { display: none; }
   .login-main { display: grid; align-content: start; min-height: 100dvh; margin-inline: auto; gap: 36px; padding-top: 24px; }
@@ -504,6 +499,9 @@ tbody tr:hover td, tbody tr:focus-within td { background: var(--bg3); }
 .ledger-lines > div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding: 8px 0; }
 .ledger-lines dt { color: var(--text2); }
 .ledger-lines dd { font-weight: 750; text-align: right; }
+.ledger-lines .ledger-line-total { padding-inline: 10px; background: var(--bg3); border-radius: 8px; }
+.ledger-line-total dt { color: var(--text); font-weight: 750; }
+.ledger-carry-note { margin-top: 10px; }
 .ledger-statement-balance + .ledger-muted { margin-top: 10px; }
 .allottee-dashboard-heading { display: flex; align-items: center; gap: 12px; margin: 24px 0 16px; }
 .allottee-dashboard-heading h2 { font-size: clamp(1.35rem, 4vw, 1.8rem); overflow-wrap: anywhere; }
