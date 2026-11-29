@@ -494,6 +494,8 @@ tbody tr:hover td, tbody tr:focus-within td { background: var(--bg3); }
   display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
   padding: 14px; border-radius: 12px; color: white; background: #19463f;
 }
+.ledger-status { flex: 0 0 auto; white-space: nowrap; }
+.ledger-statement-balance > div { min-width: 0; }
 .ledger-statement-balance strong { display: block; font-size: clamp(1.75rem, 8vw, 2.6rem); line-height: 1.15; overflow-wrap: anywhere; }
 .ledger-lines { margin-top: 9px; }
 .ledger-lines > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); align-items: baseline; gap: 0 12px; border-bottom: 1px solid var(--border); padding: 9px 10px; }

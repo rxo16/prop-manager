@@ -203,7 +203,13 @@ function AllotteeHistory({ allottee }) {
   }))
   const transactions = [...invoices, ...payments]
     .filter(entry => type === 'all' || type === entry.type)
-    .sort((left, right) => (right.date || '').localeCompare(left.date || ''))
+    .sort((left, right) => {
+      const leftMonth = left.row.billing_month?.slice(0, 7) ?? ''
+      const rightMonth = right.row.billing_month?.slice(0, 7) ?? ''
+      if (leftMonth !== rightMonth) return rightMonth.localeCompare(leftMonth)
+      if (left.type !== right.type) return left.type === 'invoice' ? -1 : 1
+      return (right.date || '').localeCompare(left.date || '')
+    })
   const cards = [
     { label: 'Invoice total', icon: 'ledger', tone: 'blue', value: history.invoices && totalAmount(invoices), detail: 'Gross charges across all recorded months.' },
     { label: 'Payments received', icon: 'payment', tone: 'green', value: history.payments && totalAmount(payments), detail: 'Receipts across all recorded dates.' },

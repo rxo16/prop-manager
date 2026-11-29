@@ -5,6 +5,7 @@ import { Alert, LoadingIndicator } from '../components/Feedback'
 import Modal from '../components/Modal'
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { billingMonthOptions, previousBillingMonth } from '../lib/billingMonths'
 import { format } from 'date-fns'
 
 // ── PAYMENTS ──────────────────────────────────────────────
@@ -15,7 +16,7 @@ export function Payments() {
   const [showModal, setShowModal] = useState(false)
   const [saving, setSaving]     = useState(false)
   const [error, setError]       = useState('')
-  const [month, setMonth]       = useState(format(new Date(),'yyyy-MM'))
+  const [month, setMonth]       = useState(() => previousBillingMonth())
   const billingMonth = month + '-01'
   const blank = { unit_id:'',amount:'',payment_date:format(new Date(),'yyyy-MM-dd'),mode:'UPI',reference:'',notes:'' }
   const [form, setForm] = useState(blank)
@@ -43,12 +44,7 @@ export function Payments() {
   const f = k => e => setForm(p => ({...p,[k]:e.target.value}))
   const total = payments.reduce((s,p) => s+(p.amount||0),0)
 
-  const monthOptions = (() => {
-    const opts=[]; const start=new Date(2026,0,1); const end=new Date(); end.setMonth(end.getMonth()+1)
-    let cur=new Date(start)
-    while(cur<=end){ opts.push({val:format(cur,'yyyy-MM'),label:format(cur,'MMM yyyy')}); cur.setMonth(cur.getMonth()+1) }
-    return opts
-  })()
+  const monthOptions = billingMonthOptions(new Date(), 1)
 
   return (
     <div className="page-content">

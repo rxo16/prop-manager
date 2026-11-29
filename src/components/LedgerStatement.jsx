@@ -9,7 +9,7 @@ export function ledgerMoney(value) {
 
 export function LedgerStatus({ status }) {
   const styles = { Paid: 'badge-green', Partial: 'badge-yellow', Unpaid: 'badge-red' }
-  return <span className={`badge ${styles[status] || 'badge-blue'}`}>{status === 'Partial' ? 'Part paid' : status || 'Unpaid'}</span>
+  return <span className={`badge ledger-status ${styles[status] || 'badge-blue'}`}>{status || 'Unpaid'}</span>
 }
 
 function formatReading(value) {
